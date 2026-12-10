@@ -46,6 +46,15 @@
     .hero-image { position: relative; overflow: hidden; }
     .hero-image img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 
+    .campaign { background: var(--slate); padding: 4.5rem 2rem; }
+    .campaign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 2.5rem; }
+    .campaign-card { background: rgba(245,239,224,0.06); border: 1px solid rgba(245,239,224,0.14); border-radius: 8px; padding: 1.75rem; }
+    .campaign-icon { font-size: 1.75rem; display: block; margin-bottom: 0.6rem; }
+    .campaign-card h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--white); margin-bottom: 0.5rem; }
+    .campaign-card p { color: rgba(245,239,224,0.78); font-size: 0.95rem; }
+    .campaign-note { margin-top: 2.25rem; color: rgba(245,239,224,0.8); font-size: 0.95rem; max-width: 760px; }
+    .campaign-note a { color: var(--gold); font-weight: 600; text-decoration: none; }
+    @media (max-width: 820px) { .campaign-grid { grid-template-columns: 1fr; } }
     .live-bar { display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap; background: var(--slate); border-top: 2px solid var(--gold); color: var(--cream); text-decoration: none; padding: 0.9rem 1.5rem; text-align: center; font-size: 0.95rem; }
     .live-bar:hover { background: #3a3940; }
     .live-bar strong { color: var(--white); }
@@ -150,6 +159,7 @@
   </a>
   <ul class="nav-links">
     <li><a href="#story">Our Story</a></li>
+    <li><a href="#land">The Ranch</a></li>
         <li><a href="adoptable.html">Adoptable Dogs</a></li>
     <li><a href="dogs.html">Meet the Dogs</a></li>
     <li><a href="#donate" class="cta">Donate</a></li>
@@ -266,6 +276,34 @@
     <p style="margin-top: 2rem; text-align: center;">
       <a href="dogs.html" style="color: var(--barn); font-weight: 600; text-decoration: none;">See all 100+ rescue stories →</a>
     </p>
+  </div>
+</section>
+
+<section class="campaign" id="land">
+  <div class="container">
+    <p class="section-eyebrow" style="color: var(--gold);">The Ranch Campaign</p>
+    <h2 class="section-title" style="color: var(--white);">We're under contract<br>on our own land.</h2>
+    <p class="section-body" style="color: rgba(245,239,224,0.85);">For four years the dogs have recovered in JD's living room. That changes now. We're under contract on acreage in Winnsboro, East Texas &mdash; the first permanent home Rockys Rescue Ranch has ever had.</p>
+
+    <div class="campaign-grid">
+      <div class="campaign-card">
+        <span class="campaign-icon">🏗️</span>
+        <h3>Kennels &amp; quarantine</h3>
+        <p>Proper isolation space so a sick dog can heal without putting the whole pack at risk &mdash; the bottleneck that limits every pull we make.</p>
+      </div>
+      <div class="campaign-card">
+        <span class="campaign-icon">🌳</span>
+        <h3>Fencing &amp; play yards</h3>
+        <p>Room for giants to actually run. Separate yards so dogs who need slow introductions get them safely.</p>
+      </div>
+      <div class="campaign-card">
+        <span class="campaign-icon">🛏️</span>
+        <h3>Guest space</h3>
+        <p>Somewhere supporters can come stay, volunteer for a weekend, meet the dogs, and see exactly where the money goes.</p>
+      </div>
+    </div>
+
+    <p class="campaign-note">Every dollar of the campaign goes to the land, fencing, kennels and buildings. Day-to-day vetting is funded the way it always has been &mdash; by the adoption fees of the dogs we've already placed. <a href="#donate">Help us get there →</a></p>
   </div>
 </section>
 
