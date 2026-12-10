@@ -46,6 +46,11 @@
     .hero-image { position: relative; overflow: hidden; }
     .hero-image img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 
+    .live-bar { display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap; background: var(--slate); border-top: 2px solid var(--gold); color: var(--cream); text-decoration: none; padding: 0.9rem 1.5rem; text-align: center; font-size: 0.95rem; }
+    .live-bar:hover { background: #3a3940; }
+    .live-bar strong { color: var(--white); }
+    .live-sub { color: rgba(245,239,224,0.75); font-size: 0.9rem; }
+    .live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--barn); box-shadow: 0 0 0 4px rgba(168,50,44,0.25); display: inline-block; }
     .hero-stat-bar { background: var(--barn); display: flex; justify-content: center; }
     .stat { flex: 1; max-width: 260px; text-align: center; padding: 1.5rem 1rem; border-right: 1px solid rgba(255,255,255,0.2); }
     .stat:last-child { border-right: none; }
@@ -126,7 +131,10 @@
       .why-grid { grid-template-columns: 1fr; }
       .hero-stat-bar { flex-wrap: wrap; }
       .nav-links { gap: 1rem; }
-      .nav-links li:not(:last-child) { display: none; }
+      .nav-links li:not(:last-child) { display: block; }
+      nav { height: auto; flex-wrap: wrap; padding: 0.6rem 1rem; row-gap: 0.5rem; }
+      .nav-links { width: 100%; justify-content: space-between; gap: 0.4rem; font-size: 0.85rem; }
+      .nav-links a.cta { padding: 0.35rem 0.8rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; animation: none !important; }
@@ -167,11 +175,17 @@
 </div>
 
 <div class="hero-stat-bar">
-  <div class="stat"><div class="stat-number">90+</div><div class="stat-label">Dogs Rescued</div></div>
+  <div class="stat"><div class="stat-number">100+</div><div class="stat-label">Dogs Rescued</div></div>
   <div class="stat"><div class="stat-number">4</div><div class="stat-label">Years Saving Lives</div></div>
   <div class="stat"><div class="stat-number">North TX</div><div class="stat-label">Shelters We Pull From</div></div>
   <div class="stat"><div class="stat-number">501(c)(3)</div><div class="stat-label">Nonprofit — EIN 42-3041982</div></div>
 </div>
+
+<a href="https://www.facebook.com/rockysrescueranch" target="_blank" rel="noopener" class="live-bar">
+  <span class="live-dot"></span>
+  <strong>Live every Wednesday at 8&nbsp;PM</strong>
+  <span class="live-sub">Meet the dogs, get the updates, join the pack on Facebook →</span>
+</a>
 
 <section class="story" id="story">
   <div class="container">
@@ -181,9 +195,9 @@
       </div>
       <div>
         <p class="section-eyebrow">Our Story</p>
-        <h2 class="section-title">90 dogs. 4 years.<br>One mission growing.</h2>
+        <h2 class="section-title">100 dogs. 4 years.<br>One mission growing.</h2>
         <div class="section-body">
-          <p>Over the last four years, JD Middleton has rescued nearly 90 dogs — mostly Great Danes — pulling them from North Texas shelters where they would otherwise face euthanasia, covering their vetting, and getting them into homes.</p>
+          <p>Over the last four years, JD Middleton has rescued more than 100 dogs — mostly Great Danes — pulling them from North Texas shelters where they would otherwise face euthanasia, covering their vetting, and getting them into homes.</p>
           <p>But JD kept running into the same wall: dogs pulled from local shelters arrive sick. Kennel-acquired pneumonia, kennel cough, skin conditions — a dog pulled today needs 10 to 20 days of quarantine before it can be housed safely with others. Without dedicated space, you can only pull a dog or two at a time. And while you're nursing one back to health, the next one runs out of time.</p>
           <p>Rockys Rescue Ranch Foundation exists to solve that problem — to build dedicated shelter space in North Texas so we can pull 10 to 20 dogs at once, run proper quarantine, and stop losing dogs to a system that wasn't built to save them.</p>
         </div>
@@ -250,7 +264,7 @@
       </div>
     </div>
     <p style="margin-top: 2rem; text-align: center;">
-      <a href="dogs.html" style="color: var(--barn); font-weight: 600; text-decoration: none;">See all 90+ rescue stories →</a>
+      <a href="dogs.html" style="color: var(--barn); font-weight: 600; text-decoration: none;">See all 100+ rescue stories →</a>
     </p>
   </div>
 </section>
@@ -292,6 +306,7 @@
   <p><strong style="color: var(--cream);">Rockys Rescue Ranch Foundation</strong></p>
   <p style="margin-top: 0.75rem;">501(c)(3) Nonprofit · EIN 42-3041982 · Dallas, TX</p>
   <p style="margin-top: 0.5rem;"><a href="mailto:info@rockysrescueranch.org">info@rockysrescueranch.org</a></p>
+  <p style="margin-top: 0.35rem;"><a href="tel:+12146997648">(214) 699-7648</a></p>
   <div class="footer-social">
     <a href="https://givebutter.com/rockysrescueranch" target="_blank">Donate</a>
     <a href="https://www.facebook.com/rockysrescueranch" target="_blank">Facebook</a>

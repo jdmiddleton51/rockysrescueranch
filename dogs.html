@@ -62,7 +62,10 @@
     footer p + p { margin-top: 0.4rem; }
 
     @media (max-width: 768px) {
-      .nav-links li:not(:last-child) { display: none; }
+      .nav-links li:not(:last-child) { display: block; }
+      nav { height: auto; flex-wrap: wrap; padding: 0.6rem 1rem; row-gap: 0.5rem; }
+      .nav-links { width: 100%; justify-content: space-between; gap: 0.4rem; font-size: 0.85rem; }
+      .nav-links a.cta { padding: 0.35rem 0.8rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; }
@@ -237,6 +240,7 @@
   <p>In Partnership with Save Rocky the Great Dane Rescue and Rehab</p>
   <p style="margin-top: 0.75rem;">501(c)(3) Nonprofit · EIN 42-3041982 · Dallas, TX</p>
   <p style="margin-top: 0.5rem;"><a href="mailto:info@rockysrescueranch.org">info@rockysrescueranch.org</a></p>
+  <p style="margin-top: 0.35rem;"><a href="tel:+12146997648">(214) 699-7648</a></p>
   <p style="margin-top: 1rem; font-size: 0.75rem; opacity: 0.5;">© 2026 Rockys Rescue Ranch Foundation. All rights reserved.</p>
 </footer>
 
