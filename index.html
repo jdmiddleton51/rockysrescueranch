@@ -47,6 +47,14 @@
     .hero-image img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 
     .campaign { background: var(--slate); padding: 4.5rem 2rem; }
+    .progress-wrap { margin-top: 2.25rem; max-width: 760px; }
+    .progress-figures { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+    .progress-raised { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 900; color: var(--white); line-height: 1; }
+    .progress-goal { color: rgba(245,239,224,0.7); font-size: 0.95rem; }
+    .progress-track { height: 14px; border-radius: 7px; background: rgba(245,239,224,0.15); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--gold); border-radius: 7px; }
+    .progress-meta { margin-top: 0.6rem; font-size: 0.9rem; color: rgba(245,239,224,0.75); }
+    .progress-meta a { color: var(--gold); font-weight: 600; text-decoration: none; }
     .campaign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 2.5rem; }
     .campaign-card { background: rgba(245,239,224,0.06); border: 1px solid rgba(245,239,224,0.14); border-radius: 8px; padding: 1.75rem; }
     .campaign-icon { font-size: 1.75rem; display: block; margin-bottom: 0.6rem; }
@@ -284,6 +292,15 @@
     <p class="section-eyebrow" style="color: var(--gold);">The Ranch Campaign</p>
     <h2 class="section-title" style="color: var(--white);">We're under contract<br>on our own land.</h2>
     <p class="section-body" style="color: rgba(245,239,224,0.85);">For four years the dogs have recovered in JD's living room. That changes now. We're under contract on acreage in Winnsboro, East Texas &mdash; the first permanent home Rockys Rescue Ranch has ever had.</p>
+
+    <div class="progress-wrap">
+      <div class="progress-figures">
+        <span class="progress-raised">$25,009 raised</span>
+        <span class="progress-goal">of $150,000 goal</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width: 16.7%;"></div></div>
+      <p class="progress-meta">58 donors so far. <a href="https://givebutter.com/rockysrescueranch" target="_blank" rel="noopener">Chip in →</a></p>
+    </div>
 
     <div class="campaign-grid">
       <div class="campaign-card">
