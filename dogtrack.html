@@ -31,6 +31,7 @@
 
   /* app */
   #app{display:none}
+  #app.on{display:block}
   header{background:var(--slate);color:var(--cream);padding:.9rem 2.2rem;display:flex;align-items:center;
          justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:20}
   header .brand{display:flex;align-items:center;gap:.7rem}
@@ -155,12 +156,12 @@
   /* ---------- desktop: sidebar layout, richer chrome ---------- */
   @media(min-width:1000px){
     body{background:linear-gradient(180deg,#F9F6F0 0%,#F4EFE5 100%)}
-    #app.shell{display:grid;grid-template-columns:232px 1fr;grid-template-rows:auto 1fr;
+    #app.shell.on{display:grid;grid-template-columns:232px 1fr;grid-template-rows:auto 1fr;
                min-height:100vh}
     header{grid-column:1 / -1;padding:1rem 2.4rem}
     nav.tabs{position:sticky;top:70px;align-self:start;background:transparent;border-bottom:none;
              border-right:1px solid var(--line);flex-direction:column;gap:.15rem;
-             padding:1.6rem 1rem 2rem;overflow:visible;height:calc(100vh - 70px)}
+             padding:1.6rem 1rem 2rem;overflow:visible;min-height:calc(100vh - 70px)}
     nav.tabs button{width:100%;text-align:left;border-bottom:none;border-left:3px solid transparent;
                     border-radius:0 6px 6px 0;padding:.75rem 1rem;color:var(--blue)}
     nav.tabs button:hover{background:rgba(200,149,42,.09)}
@@ -356,7 +357,7 @@ $('#out').addEventListener('click', async () => { await db.auth.signOut(); locat
 db.auth.onAuthStateChange((_e, session) => {
   if (session) {
     $('#login').style.display = 'none';
-    $('#app').style.display = 'block';
+    $('#app').classList.add('on');
     $('#fab').classList.add('on');
     $('#whoami').textContent = session.user.email + ' · ';
     load();
