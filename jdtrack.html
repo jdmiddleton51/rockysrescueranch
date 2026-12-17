@@ -34,9 +34,12 @@ input:focus,select:focus{outline:1px solid var(--cy);border-color:var(--cy)}
 #app.on{display:block}
 .band{padding:clamp(16px,1.6vw,26px) clamp(20px,2.2vw,40px);max-width:none;margin:0}
 
-/* hero */
-.hero{display:grid;grid-template-columns:minmax(0,26%) minmax(0,74%);gap:clamp(20px,2.6vw,44px);align-items:center}
-.orb{aspect-ratio:1;max-width:min(300px,22vw);width:100%;margin:0 auto;position:relative}
+/* hero — the whole first screen, no scrolling needed */
+.hero{display:grid;grid-template-columns:minmax(0,21%) minmax(0,37%) minmax(0,42%);
+      gap:clamp(18px,1.8vw,30px);align-items:start}
+.hero .leftcol{align-self:center}
+.hero .firstpanels{display:grid;gap:14px;align-content:start}
+.orb{aspect-ratio:1;max-width:min(260px,19vw);width:100%;margin:0 auto;position:relative}
 .orb svg{width:100%;height:100%;display:block}
 .spin{transform-origin:200px 200px;animation:r 40s linear infinite}
 .spin.b{animation-duration:26s;animation-direction:reverse}
@@ -111,8 +114,10 @@ ul.l li:last-child{border-bottom:0}
 .tick:hover .run{animation-play-state:paused}
 @keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.tick .run{animation:none}}
-.tick i{font-style:normal;padding:0 1.6rem;font-size:14px;letter-spacing:.04em}
-.tick i b{font-family:Rajdhani,sans-serif;font-size:17px;font-weight:600;color:var(--ink);margin:0 .35rem}
+.tick .run{padding:13px 0}
+.tick i{font-style:normal;padding:0 2rem;font-size:17px;letter-spacing:.04em}
+.tick i b{font-family:Rajdhani,sans-serif;font-size:23px;font-weight:600;color:var(--ink);margin:0 .4rem}
+.tick i em{font-size:15px}
 .tick i.up b{color:var(--grn)} .tick i.dn b{color:var(--red)}
 .tick i em{font-style:normal;color:var(--dim);font-size:12.5px}
 .tick i.news{color:var(--amb)}
@@ -206,6 +211,7 @@ h2{font-size:27px}
 
 <div id="app">
   <div class="band hero">
+    <div class="leftcol">
     <div class="orb" aria-hidden="true">
       <svg viewBox="0 0 400 400">
         <defs>
@@ -239,11 +245,14 @@ h2{font-size:27px}
       <div class="core"><div class="num" id="clock">--:--</div><small id="ampm"></small></div>
     </div>
     <div class="wx" id="wx"></div>
+    </div>
     <div>
-      <h1 class="greet" id="greet">Ranch HQ</h1>
+      <h1 class="greet" id="greet">JDTrack</h1>
       <p class="sub" id="date"></p>
       <div class="ros" id="ros"></div>
+      <div id="todayPanel" style="margin-top:16px"></div>
     </div>
+    <div class="firstpanels" id="firstpanels"></div>
   </div>
 
   <div class="tick"><div class="run" id="tick"></div><button id="setkey" title="Market data key">KEY</button></div>
@@ -330,7 +339,7 @@ function ago(iso){
 }
 
 async function load(){
-  const [hq,dogs,appts,vet,apps,needs,inv,jobs,fees,don,alljobs,allinv,clients]=await Promise.all([
+  const [hq,dogs,appts,vet,apps,needs,inv,jobs,fees,don,alljobs,allinv,clients,chase]=await Promise.all([
     api('v_hq?select=*'),
     api('dogs?select=id,name,status,breed,photo_url,adoption_fee,fee_paid,adopted_by&status=neq.adopted&order=name'),
     api('v_upcoming?select=*&limit=8'),
@@ -343,26 +352,56 @@ async function load(){
     api('donations?select=amount,given_on,message&order=given_on.desc&limit=6'),
     api('jobs?select=*,clients(name)&order=status,name'),
     api('invoices?select=*,jobs(name),clients(name)&order=due_date.asc.nullslast,id'),
-    api('clients?select=*&order=name')
+    api('clients?select=*&order=name'),
+    api('v_followups?select=*')
   ]);
-  Object.assign(D,{hq:hq[0]||{},dogs,appts,vet,apps,needs,inv,jobs,alljobs,allinv,clients,
+  Object.assign(D,{hq:hq[0]||{},dogs,appts,vet,apps,needs,inv,jobs,alljobs,allinv,clients,chase,
     fees:fees.filter(d=>Number(d.adoption_fee)>Number(d.fee_paid)),don});
 }
 
 function readouts(){
   const h=D.hq,next=D.appts[0];
+  const chase=D.chase?D.chase.length:0;
   const rows=[
     next?['t',whenText(next.starts_at).label+' '+whenText(next.starts_at).time,esc(next.title),'hot']
-        :['t','Nothing booked','next appointment',''],
+        :['t','Nothing booked','next up',''],
     ['n',h.in_care,'dogs in care',''],
-    ['n',h.available,'available now',''],
-    ['n',h.new_apps,'new applications','hot'],
-    ['n',m0(h.fees_owed),'fees owed to the rescue',Number(h.fees_owed)?'bad':''],
-    ['n',m0(h.receivable),'owed to JD Build',Number(h.receivable)?'hot':''],
-    ['n',m0(h.donations_month),'donated this month','']
+    ['n',h.available,'available',''],
+    ['n',h.new_apps,'new applications',h.new_apps>0?'hot':''],
+    ['n',chase,'to chase up',chase?'bad':'']
   ];
   $('#ros').innerHTML=rows.map(([k,v,l,c])=>
     `<div class="ro ${c}"><b class="${k==='t'?'t':''}">${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+}
+
+/* today's diary, right under the greeting */
+function todayPanel(){
+  const t0=new Date();t0.setHours(0,0,0,0);
+  const t1=new Date(t0);t1.setDate(t1.getDate()+2);
+  const soon=D.appts.filter(a=>new Date(a.starts_at)<t1);
+  $('#todayPanel').innerHTML=`<section class="mod"><div class="mh"><h2>Today and tomorrow</h2>
+      <small>${soon.length?soon.length+' booked':'clear'}</small></div>
+    <ul class="l">${soon.length?soon.map(a=>{const w=whenText(a.starts_at);
+      return `<li><div class="when"><b>${esc(w.label)}</b><small>${esc(w.time)}</small></div>
+        <div class="grow"><strong>${esc(a.title)}</strong>
+          <span class="pill s-${esc(a.side)}" style="margin-left:.4rem">${esc(a.side)}</span>
+          ${a.dog||a.location?`<div class="meta">${[a.dog,a.location].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+        </div></li>`}).join(''):'<li class="empty">Nothing booked for today or tomorrow.</li>'}</ul></section>`;
+}
+
+/* who JD is chasing right now — he dictates these */
+function chasePanel(){
+  const L=D.chase||[];
+  return `<section class="mod warn"><div class="mh"><h2>${L.length?'<span class="dot"></span>':''}Chase up</h2>
+      <small>${L.length} on the list</small></div>
+    <ul class="l">${L.length?L.map(f=>`<li><div class="grow">
+      <strong>${esc(f.who)}</strong>${f.dog?` <span class="meta">· ${esc(f.dog)}</span>`:''}
+      ${f.what?`<div>${esc(f.what)}</div>`:''}
+      <div class="who-links">${f.email?`<a href="mailto:${esc(f.email)}">email</a>`:''}
+        ${f.phone?`<a href="tel:${esc(String(f.phone).replace(/[^0-9+]/g,''))}">call</a>`:''}
+        ${f.days!==null&&f.days!==undefined?`<span class="meta">${f.days<0?Math.abs(f.days)+' days overdue':f.days===0?'due today':'due in '+f.days+' days'}</span>`:''}</div>
+    </div><button class="ghost" data-chased="${f.id}">Done</button></li>`).join('')
+      :'<li class="empty">Nobody on the list. Tell me who to add.</li>'}</ul></section>`;
 }
 
 function packPanel(){
@@ -674,6 +713,7 @@ document.addEventListener('click',e=>{
   if(t.id==='sheet'){$('#sheet').classList.remove('on');return}
   if(t.dataset&&t.dataset.done){write('PATCH','appointments?id=eq.'+t.dataset.done,{done:true}).then(reload);return}
   if(t.dataset&&t.dataset.delappt){write('DELETE','appointments?id=eq.'+t.dataset.delappt).then(reload);return}
+  if(t.dataset&&t.dataset.chased){write('PATCH','followups?id=eq.'+t.dataset.chased,{done:true}).then(reload);return}
   const row=t.closest&&t.closest('tr');
   if(row&&row.dataset.inv) openInvoice(row.dataset.inv);
   else if(row&&row.dataset.job) openJob(row.dataset.job);
@@ -683,7 +723,9 @@ async function reload(){try{await load();render()}catch(e){}}
 
 function render(){
   readouts();
-  $('#panels').innerHTML=[attentionPanel(),upNextPanel(),packPanel(),contactPanel(),newAppsPanel(),buildPanel()].join('');
+  todayPanel();
+  $('#firstpanels').innerHTML=attentionPanel();
+  $('#panels').innerHTML=[chasePanel(),upNextPanel(),packPanel(),contactPanel(),newAppsPanel(),buildPanel()].join('');
   renderJobs();renderInvoices();renderClients();renderDiary();
   $('#sync').textContent='Live from DogTrack · updated '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 }
