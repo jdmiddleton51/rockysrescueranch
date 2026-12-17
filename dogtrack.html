@@ -766,6 +766,174 @@ $('#sheet').addEventListener('click', e => {
   if (e.target.id === 'sheet') $('#sheet').classList.remove('on');
 });
 
+// ---------- applicant / person file ----------
+let APPS = [], PEOPLE = [];
+
+function fileBlock(kind, id, who) {
+  return `
+  <div class="panel" style="margin-top:1.4rem">
+    <h3>Files</h3>
+    <p style="font-size:.85rem;color:var(--blue);margin-bottom:.8rem">
+      Mortgage or lease, photos of the home and yard, their own vet records, the signed contract.</p>
+    <div id="pdocs"><p class="empty">Loading…</p></div>
+    <label for="pfile" style="margin-top:1rem">Add a file</label>
+    <input id="pfile" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.webp">
+    <label for="ptitle">What is it?</label>
+    <input id="ptitle" type="text" placeholder="Proof of ownership, yard photos, vet reference…">
+    <button class="btn" id="pupload" data-kind="${kind}" data-id="${id}">Upload</button>
+    <p class="msg" id="pmsg"></p>
+  </div>
+  <div class="panel" style="margin-top:1.4rem">
+    <h3>Notes</h3>
+    <div id="pnotes"><p class="empty">Loading…</p></div>
+    <label for="pnote" style="margin-top:1rem">Add a note about ${esc(who)}</label>
+    <textarea id="pnote" rows="3" style="width:100%;padding:.6rem;border:1px solid var(--line);
+      border-radius:5px;font-family:inherit;font-size:1rem;margin-bottom:1rem"
+      placeholder="Phone call, home check, references, anything worth remembering…"></textarea>
+    <button class="btn" id="pnotesave" data-kind="${kind}" data-id="${id}">Save note</button>
+    <p class="msg" id="pnotemsg"></p>
+  </div>`;
+}
+
+const col = kind => kind === 'application' ? 'application_id' : 'person_id';
+
+async function loadFiles(kind, id) {
+  const { data } = await db.from('documents').select('*').eq(col(kind), id)
+                     .order('created_at', { ascending: false });
+  const box = document.getElementById('pdocs');
+  if (!box) return;
+  box.innerHTML = (data && data.length)
+    ? '<table><tbody>' + data.map(d => `
+        <tr><td style="white-space:nowrap">${esc(String(d.created_at).slice(0,10))}</td>
+        <td><a href="#" class="pdl" data-path="${raw(d.file_url)}">${esc(d.title || d.file_url)}</a></td>
+        </tr>`).join('') + '</tbody></table>'
+    : '<p class="empty">No files yet.</p>';
+  box.querySelectorAll('.pdl').forEach(a => a.addEventListener('click', async e => {
+    e.preventDefault();
+    const { data: sig, error } = await db.storage.from('dogdocs').createSignedUrl(a.dataset.path, 300);
+    if (error) { alert('Could not open that file: ' + error.message); return; }
+    window.open(sig.signedUrl, '_blank');
+  }));
+}
+
+async function loadNotes(kind, id) {
+  const { data } = await db.from('notes').select('*').eq(col(kind), id)
+                     .order('created_at', { ascending: false });
+  const box = document.getElementById('pnotes');
+  if (!box) return;
+  box.innerHTML = (data && data.length)
+    ? data.map(n => `<div style="border-left:3px solid var(--line);padding:.1rem 0 .4rem .7rem;
+        margin-bottom:.7rem"><div style="font-size:.78rem;color:var(--blue)">
+        ${esc(String(n.created_at).slice(0,10))}${n.author ? ' · ' + esc(n.author) : ''}</div>
+        <div style="white-space:pre-wrap">${esc(n.body)}</div></div>`).join('')
+    : '<p class="empty">No notes yet.</p>';
+}
+
+async function uploadPersonFile(kind, id) {
+  const f = document.getElementById('pfile').files[0];
+  const m = document.getElementById('pmsg');
+  if (!f) { m.textContent = 'Pick a file first.'; m.className = 'msg err'; return; }
+  const safe = f.name.replace(/[^A-Za-z0-9._-]/g, '_');
+  const path = `${kind}/${id}/${Date.now()}_${safe}`;
+  document.getElementById('pupload').disabled = true;
+  m.textContent = 'Uploading…'; m.className = 'msg ok';
+  const up = await db.storage.from('dogdocs').upload(path, f);
+  if (up.error) {
+    document.getElementById('pupload').disabled = false;
+    m.textContent = up.error.message; m.className = 'msg err'; return;
+  }
+  const row = { title: document.getElementById('ptitle').value.trim() || f.name,
+                file_url: path,
+                doc_type: f.type.includes('pdf') ? 'PDF'
+                  : f.type.startsWith('image') ? 'image' : 'document' };
+  row[col(kind)] = id;
+  const { error } = await db.from('documents').insert(row);
+  document.getElementById('pupload').disabled = false;
+  if (error) { m.textContent = error.message; m.className = 'msg err'; return; }
+  m.textContent = 'Added.'; m.className = 'msg ok';
+  document.getElementById('pfile').value = '';
+  document.getElementById('ptitle').value = '';
+  loadFiles(kind, id);
+}
+
+async function savePersonNote(kind, id) {
+  const body = document.getElementById('pnote').value.trim();
+  const m = document.getElementById('pnotemsg');
+  if (!body) { m.textContent = 'Type something first.'; m.className = 'msg err'; return; }
+  const { data: { user } } = await db.auth.getUser();
+  const row = { body, author: user ? user.email : null };
+  row[col(kind)] = id;
+  document.getElementById('pnotesave').disabled = true;
+  const { error } = await db.from('notes').insert(row);
+  document.getElementById('pnotesave').disabled = false;
+  if (error) { m.textContent = error.message; m.className = 'msg err'; return; }
+  m.textContent = 'Saved.'; m.className = 'msg ok';
+  document.getElementById('pnote').value = '';
+  loadNotes(kind, id);
+}
+
+function openApplicant(id) {
+  const a = APPS.find(x => String(x.id) === String(id));
+  if (!a) return;
+  const where = [a.city, a.state].filter(Boolean).join(', ');
+  $('#sheetbox').innerHTML = `
+    <div class="inner">
+      <h2>${esc(a.applicant_name)}</h2>
+      <div class="vit">${esc(where)}${a.submitted_at ? ' · applied ' + esc(a.submitted_at) : ''}</div>
+      ${a.status === 'open' ? '<span class="pill green">open</span>'
+        : a.status === 'adopted' ? '<span class="pill gold">adopted</span>'
+        : a.status === 'not eligible' ? '<span class="pill red">not eligible</span>'
+        : `<span class="pill">${esc(a.status)}</span>`}
+      <dl>
+        ${row('Phone', a.phone)}
+        ${row('Email', a.email)}
+        ${row('Dog wanted', a.dog_wanted)}
+        ${row('Fenced yard', a.fenced_yard === null ? null : (a.fenced_yard ? 'yes' : 'no'))}
+        ${row('Other pets', a.other_pets)}
+        ${row('Children', a.children)}
+        ${row('Applied', a.submitted_at)}
+        ${row('Came from', a.source)}
+        ${row('On file', a.notes)}
+      </dl>
+      ${fileBlock('application', a.id, a.applicant_name)}
+      <button id="closes">Close</button>
+    </div>`;
+  openSheet('application', a.id);
+}
+
+function openPerson(id) {
+  const p = PEOPLE.find(x => String(x.id) === String(id));
+  if (!p) return;
+  const where = [p.city, p.state].filter(Boolean).join(', ');
+  $('#sheetbox').innerHTML = `
+    <div class="inner">
+      <h2>${esc(p.full_name)}</h2>
+      <div class="vit">${esc(where)}</div>
+      ${(p.roles || []).map(r => `<span class="pill">${esc(r)}</span>`).join(' ')}
+      ${p.do_not_adopt ? '<span class="pill red">do not adopt</span>' : ''}
+      <dl>
+        ${row('Phone', p.phone)}
+        ${row('Email', p.email)}
+        ${row('Address', p.address)}
+        ${row('Reason', p.do_not_adopt ? p.dna_reason : null)}
+        ${row('On file', p.notes)}
+      </dl>
+      ${fileBlock('person', p.id, p.full_name)}
+      <button id="closes">Close</button>
+    </div>`;
+  openSheet('person', p.id);
+}
+
+function openSheet(kind, id) {
+  $('#sheet').classList.add('on');
+  $('#sheet').scrollTop = 0;
+  $('#closes').addEventListener('click', () => $('#sheet').classList.remove('on'));
+  document.getElementById('pupload').addEventListener('click', () => uploadPersonFile(kind, id));
+  document.getElementById('pnotesave').addEventListener('click', () => savePersonNote(kind, id));
+  loadFiles(kind, id);
+  loadNotes(kind, id);
+}
+
 // ---------- charts ----------
 function barList(el, pairs, cls) {
   const max = Math.max(1, ...pairs.map(p => p[1]));
@@ -875,8 +1043,10 @@ async function load() {
   table('#vet', V, vetCols, od);
   table('#dashVet', V.slice(0, 8), vetCols, od);
 
+  APPS = A; PEOPLE = people.data || [];
+
   table('#apps', A.filter(a => a.status !== 'adopted'), [
-    {h:'Applicant', k:'applicant_name'},
+    {h:'Applicant', f:r => `<a href="#" class="opena" data-id="${r.id}"><b>${esc(r.applicant_name)}</b></a>`},
     {h:'Status', f:r => r.status === 'open' ? '<span class="pill green">open</span>'
       : r.status === 'not eligible' ? '<span class="pill red">not eligible</span>'
       : `<span class="pill">${esc(r.status)}</span>`},
@@ -896,14 +1066,19 @@ async function load() {
     {h:'How', k:'fee_method'}, {h:'Date', k:'fee_paid_date'},
   ], r => Number(r.owed) > 0 && r.adopter ? 'od' : '');
 
-  table('#people', people.data, [
-    {h:'Name', f:r => r.do_not_adopt
-      ? `${esc(r.full_name)} <span class="pill red">do not adopt</span>` : esc(r.full_name)},
+  table('#people', PEOPLE, [
+    {h:'Name', f:r => `<a href="#" class="openp" data-id="${r.id}"><b>${esc(r.full_name)}</b></a>`
+      + (r.do_not_adopt ? ' <span class="pill red">do not adopt</span>' : '')},
     {h:'Roles', f:r => (r.roles || []).join(', ') || '—'},
     {h:'Phone', k:'phone'}, {h:'Email', k:'email'},
     {h:'Where', f:r => esc([r.city, r.state].filter(Boolean).join(', '))},
     {h:'Notes', f:r => esc(r.do_not_adopt ? (r.dna_reason || r.notes) : r.notes)},
   ]);
+
+  document.querySelectorAll('.opena').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); openApplicant(a.dataset.id); }));
+  document.querySelectorAll('.openp').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); openPerson(a.dataset.id); }));
 }
 </script>
 </body>
