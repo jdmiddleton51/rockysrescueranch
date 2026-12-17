@@ -290,6 +290,153 @@ function row(label, value) {
     ? '' : `<dt>${label}</dt><dd>${esc(value)}</dd>`;
 }
 
+// ---------- the standard vetting record every dog gets ----------
+const VR_GROUPS = [
+  ['Rabies', [['rabies_tag','Rabies tag number','text'],['rabies_given','Given','date'],
+              ['rabies_due','Next due','date'],['rabies_clinic','Clinic','text']]],
+  ['Core shots', [['dhpp_given','DHPP given','date'],['dhpp_due','DHPP due','date'],
+                  ['bordetella_given','Bordetella given','date'],['bordetella_due','Bordetella due','date'],
+                  ['influenza_given','Influenza given','date'],['influenza_due','Influenza due','date'],
+                  ['lepto_given','Lepto given','date'],['lepto_due','Lepto due','date']]],
+  ['Heartworm and parasites', [
+    ['heartworm_test_date','HW tested','date'],['heartworm_result','HW result','text'],
+    ['heartworm_retest_due','HW retest due','date'],
+    ['heartworm_prevention','HW prevention','text'],
+    ['fecal_date','Fecal date','date'],['fecal_result','Fecal result','text'],
+    ['dewormer_given','Dewormer','date'],['flea_tick_given','Flea/tick','date']]],
+  ['Surgery and chip', [
+    ['spay_neuter_date','Spay/neuter date','date'],['spay_neuter_clinic','Clinic','text'],
+    ['microchip','Microchip number','text'],['microchip_brand','Chip brand','text']]],
+  ['Vet', [['vet_clinic','Regular clinic','text'],['vet_phone','Clinic phone','tel']]],
+];
+const VR_FIELDS = VR_GROUPS.flatMap(g => g[1]);
+
+function vrForm() {
+  return `
+  <div class="panel" style="margin-top:1.4rem">
+    <h3>Standard vetting record</h3>
+    <p style="font-size:.85rem;color:var(--blue);margin-bottom:1rem">
+      The same set for every dog. Fill in what you know, leave the rest blank, save any time.</p>
+    ${VR_GROUPS.map(([title, fields]) => `
+      <div style="margin-bottom:1.1rem">
+        <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--wood);
+          font-weight:700;border-bottom:1px solid var(--line);padding-bottom:.3rem;margin-bottom:.7rem">
+          ${title}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 .8rem">
+          ${fields.map(([k, label, type]) =>
+            `<div><label for="vr_${k}">${label}</label><input id="vr_${k}" type="${type}"></div>`).join('')}
+        </div>
+      </div>`).join('')}
+    <label style="display:flex;align-items:center;gap:.5rem;text-transform:none;font-size:.95rem">
+      <input id="vr_microchip_registered" type="checkbox" style="width:auto;margin:0">
+      Microchip is registered to the rescue</label>
+    <label for="vr_notes" style="margin-top:.8rem">Notes</label>
+    <textarea id="vr_notes" rows="2" style="width:100%;padding:.6rem;border:1px solid var(--line);
+      border-radius:5px;font-family:inherit;font-size:1rem;margin-bottom:1rem"></textarea>
+    <button class="btn" id="vrsave">Save vetting record</button>
+    <p class="msg" id="vrmsg"></p>
+  </div>`;
+}
+
+async function loadVR(dogId) {
+  const { data } = await db.from('vetting_record').select('*').eq('dog_id', dogId).maybeSingle();
+  const r = data || {};
+  VR_FIELDS.forEach(([k]) => {
+    const el = document.getElementById('vr_' + k);
+    if (el) el.value = r[k] ?? '';
+  });
+  const nt = document.getElementById('vr_notes'); if (nt) nt.value = r.notes ?? '';
+  const cb = document.getElementById('vr_microchip_registered');
+  if (cb) cb.checked = !!r.microchip_registered;
+  const who = document.getElementById('vrmsg');
+  if (who && r.updated_by) {
+    who.textContent = 'Last saved by ' + r.updated_by + ' on ' + String(r.updated_at).slice(0, 10);
+    who.className = 'msg';
+  }
+}
+
+async function saveVR(dogId) {
+  const row = { dog_id: dogId };
+  VR_FIELDS.forEach(([k]) => {
+    const v = document.getElementById('vr_' + k).value.trim();
+    row[k] = v === '' ? null : v;
+  });
+  row.notes = document.getElementById('vr_notes').value.trim() || null;
+  row.microchip_registered = document.getElementById('vr_microchip_registered').checked;
+  const { data: { user } } = await db.auth.getUser();
+  row.updated_by = user ? user.email : null;
+  const m = document.getElementById('vrmsg');
+  document.getElementById('vrsave').disabled = true;
+  const { error } = await db.from('vetting_record').upsert(row, { onConflict: 'dog_id' });
+  if (!error && row.microchip) {
+    await db.from('dogs').update({ microchip: row.microchip,
+      microchip_registered: row.microchip_registered }).eq('id', dogId);
+  }
+  document.getElementById('vrsave').disabled = false;
+  m.textContent = error ? error.message : 'Saved.';
+  m.className = 'msg ' + (error ? 'err' : 'ok');
+}
+
+// ---------- attached files ----------
+function docsBlock() {
+  return `
+  <div class="panel" style="margin-top:1.4rem">
+    <h3>Attached files</h3>
+    <div id="doclist"><p class="empty">Loading…</p></div>
+    <label for="dfile" style="margin-top:1rem">Add a file (PDF, Word, photo)</label>
+    <input id="dfile" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.webp">
+    <label for="dtitle">What is it?</label>
+    <input id="dtitle" type="text" placeholder="Rabies certificate, vet invoice, contract…">
+    <button class="btn" id="dsave">Upload</button>
+    <p class="msg" id="dmsg"></p>
+  </div>`;
+}
+
+async function loadDocs(dogId) {
+  const { data } = await db.from('documents').select('*').eq('dog_id', dogId)
+                     .order('created_at', { ascending: false });
+  const box = document.getElementById('doclist');
+  if (!box) return;
+  if (!data || !data.length) { box.innerHTML = '<p class="empty">No files attached yet.</p>'; return; }
+  box.innerHTML = '<table><tbody>' + data.map(d => `
+    <tr><td style="white-space:nowrap">${esc(String(d.created_at).slice(0,10))}</td>
+      <td><a href="#" class="dl" data-path="${raw(d.file_url)}">${esc(d.title || d.file_url)}</a></td>
+      <td>${d.doc_type ? `<span class="pill">${esc(d.doc_type)}</span>` : ''}</td></tr>`).join('')
+    + '</tbody></table>';
+  box.querySelectorAll('.dl').forEach(a => a.addEventListener('click', async e => {
+    e.preventDefault();
+    const { data: sig, error } = await db.storage.from('dogdocs')
+      .createSignedUrl(a.dataset.path, 300);
+    if (error) { alert('Could not open that file: ' + error.message); return; }
+    window.open(sig.signedUrl, '_blank');
+  }));
+}
+
+async function uploadDoc(dogId, dogName) {
+  const f = document.getElementById('dfile').files[0];
+  const m = document.getElementById('dmsg');
+  if (!f) { m.textContent = 'Pick a file first.'; m.className = 'msg err'; return; }
+  const safe = f.name.replace(/[^A-Za-z0-9._-]/g, '_');
+  const path = `${dogId}/${Date.now()}_${safe}`;
+  document.getElementById('dsave').disabled = true;
+  m.textContent = 'Uploading…'; m.className = 'msg ok';
+  const up = await db.storage.from('dogdocs').upload(path, f);
+  if (up.error) {
+    document.getElementById('dsave').disabled = false;
+    m.textContent = up.error.message; m.className = 'msg err'; return;
+  }
+  const title = document.getElementById('dtitle').value.trim() || f.name;
+  const { error } = await db.from('documents')
+    .insert({ dog_id: dogId, title, file_url: path, doc_type: f.type.includes('pdf') ? 'PDF'
+      : f.type.startsWith('image') ? 'image' : 'document' });
+  document.getElementById('dsave').disabled = false;
+  if (error) { m.textContent = error.message; m.className = 'msg err'; return; }
+  m.textContent = 'Attached to ' + dogName + '.'; m.className = 'msg ok';
+  document.getElementById('dfile').value = '';
+  document.getElementById('dtitle').value = '';
+  loadDocs(dogId);
+}
+
 const FORMS = {
   'Vet visit': { table:'vet_visits', fields:[
     ['visit_date','Date','date'],['clinic','Clinic','text'],['reason','Reason','text'],
@@ -426,8 +573,10 @@ function openDog(id) {
         ${row('Paid by', [d.fee_method, d.fee_paid_date].filter(Boolean).join(' · '))}
         ${row('On the website', d.website_listed ? 'yes' : 'no')}
       </dl>
+      ${vrForm()}
+      ${docsBlock()}
       <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.6rem 0 .6rem">
-        Vetting records</h3>
+        Everything on file, newest first</h3>
       <div class="wrap" id="hist"><p class="empty">Loading…</p></div>
       ${addForm(d.id, d.name)}
       <button id="closes">Close</button>
@@ -437,7 +586,11 @@ function openDog(id) {
   $('#closes').addEventListener('click', () => $('#sheet').classList.remove('on'));
   document.getElementById('fkind').addEventListener('change', renderFields);
   document.getElementById('fsave').addEventListener('click', saveForm);
+  document.getElementById('vrsave').addEventListener('click', () => saveVR(d.id));
+  document.getElementById('dsave').addEventListener('click', () => uploadDoc(d.id, d.name));
   renderFields();
+  loadVR(d.id);
+  loadDocs(d.id);
   dogHistory(d.id);
 }
 $('#sheet').addEventListener('click', e => {
