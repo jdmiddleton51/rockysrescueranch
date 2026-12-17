@@ -966,6 +966,10 @@ async function loadFiles(kind, id) {
     : '<p class="empty">No files yet.</p>';
   box.querySelectorAll('.pdl').forEach(a => a.addEventListener('click', async e => {
     e.preventDefault();
+    if (a.dataset.path.startsWith('jotform:')) {
+      alert('This one came in on their Jotform application. Open their submission in Jotform to view it.');
+      return;
+    }
     const { data: sig, error } = await db.storage.from('dogdocs').createSignedUrl(a.dataset.path, 300);
     if (error) { alert('Could not open that file: ' + error.message); return; }
     window.open(sig.signedUrl, '_blank');
