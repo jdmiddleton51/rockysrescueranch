@@ -69,7 +69,7 @@
   .pill{display:inline-block;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
         padding:.18rem .55rem;border-radius:20px;border:1px solid currentColor;white-space:nowrap}
   .p-active{color:var(--green)} .p-open{color:var(--amber)} .p-overdue{color:var(--rust)}
-  .p-done,.p-paid{color:var(--blue)} .p-rescue{color:#3C6E7A} .p-build{color:var(--amber)}
+  .p-done,.p-paid{color:var(--blue)} .p-rescue{color:#3C6E7A} .p-build{color:var(--amber)} .p-personal{color:#6B5B8A}
 
   .appt{display:flex;gap:.9rem;align-items:flex-start;padding:.7rem 0;border-bottom:1px solid var(--line)}
   .appt:last-child{border-bottom:none}
@@ -284,7 +284,7 @@ function renderToday() {
             <div><label>What</label><input id="aTitle" required placeholder="e.g. Chloe vet drop-off"></div>
             <div><label>Day</label><input type="date" id="aDate" required></div>
             <div><label>Time</label><input type="time" id="aTime" value="09:00" required></div>
-            <div><label>Side</label><select id="aSide"><option value="rescue">Rescue</option><option value="build">Build</option></select></div>
+            <div><label>Side</label><select id="aSide"><option value="rescue">Rescue</option><option value="build">Build</option><option value="personal">Personal</option></select></div>
             <div><label>Where / who</label><input id="aWho" placeholder="optional"></div>
             <div><button class="btn wide" type="submit">Add</button></div>
           </div>
