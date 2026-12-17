@@ -75,6 +75,7 @@
         font-weight:700;background:var(--cream);color:var(--wood)}
   .pill.green{background:#E3F0E0;color:#2e7d32}
   .pill.red{background:#F6CFCB;color:var(--barn)}
+  .pill.gold{background:#F6E6C4;color:#8A6410}
   .empty{color:var(--blue);font-style:italic;padding:1rem 0}
   .wrap{overflow-x:auto}
   @media(max-width:640px){ main{padding:1rem} nav.tabs{top:92px} }
@@ -263,6 +264,7 @@ async function load() {
   table('#apps', apps.data, [
     {h:'Applicant', k:'applicant_name'},
     {h:'Status', f:r => r.status === 'open' ? '<span class="pill green">open</span>'
+      : r.status === 'adopted' ? '<span class="pill gold">adopted</span>'
       : r.status === 'not eligible' ? '<span class="pill red">not eligible</span>'
       : `<span class="pill">${esc(r.status)}</span>`},
     {h:'Dog wanted', k:'dog_wanted'},
