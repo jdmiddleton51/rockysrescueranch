@@ -9,76 +9,113 @@
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
   :root{--barn:#A8322C;--wood:#7A4F2D;--cream:#F5EFE0;--slate:#2E2D32;
-        --blue:#5A5862;--gold:#C8952A;--light:#F9F6F0;--line:#E2DCD0}
+        --blue:#5A5862;--gold:#C8952A;--light:#F9F6F0;--line:#E2DCD0;--green:#3C7A4B}
   body{font-family:'Source Sans 3',sans-serif;background:var(--light);color:var(--slate);line-height:1.5}
   a{color:var(--barn)}
 
   /* login */
-  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;
-         background:var(--slate)}
-  .card{background:#fff;border-radius:10px;padding:2.5rem;width:100%;max-width:400px;
-        box-shadow:0 10px 40px rgba(0,0,0,.3)}
-  .card img{height:70px;width:70px;object-fit:contain;background:var(--cream);
-            border-radius:50%;padding:5px;display:block;margin:0 auto 1rem}
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:var(--slate)}
+  .card{background:#fff;border-radius:10px;padding:2.5rem;width:100%;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .card img{height:70px;width:70px;object-fit:contain;background:var(--cream);border-radius:50%;padding:5px;display:block;margin:0 auto 1rem}
   .card h1{font-family:'Playfair Display',serif;font-size:1.7rem;text-align:center}
   .card .sub{text-align:center;color:var(--blue);font-size:.9rem;margin-bottom:1.5rem}
-  label{display:block;font-size:.8rem;font-weight:600;letter-spacing:.06em;
-        text-transform:uppercase;color:var(--blue);margin-bottom:.3rem}
-  input{width:100%;padding:.7rem .8rem;border:1px solid var(--line);border-radius:5px;
-        font-size:1rem;font-family:inherit;margin-bottom:1rem}
+  label{display:block;font-size:.8rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin-bottom:.3rem}
+  input{width:100%;padding:.7rem .8rem;border:1px solid var(--line);border-radius:5px;font-size:1rem;font-family:inherit;margin-bottom:1rem}
   input:focus{outline:2px solid var(--gold);border-color:transparent}
   button{font-family:inherit;cursor:pointer;border:none}
-  .btn{background:var(--barn);color:#fff;padding:.75rem 1.4rem;border-radius:5px;
-       font-size:1rem;font-weight:600;width:100%}
+  .btn{background:var(--barn);color:#fff;padding:.75rem 1.4rem;border-radius:5px;font-size:1rem;font-weight:600;width:100%}
   .btn:disabled{opacity:.6;cursor:wait}
   .msg{font-size:.9rem;margin-top:.9rem;text-align:center;min-height:1.2em}
-  .msg.err{color:var(--barn)} .msg.ok{color:#2e7d32}
-  .linkbtn{background:none;color:var(--blue);font-size:.85rem;text-decoration:underline;
-           display:block;margin:.8rem auto 0}
+  .msg.err{color:var(--barn)} .msg.ok{color:var(--green)}
+  .linkbtn{background:none;color:var(--blue);font-size:.85rem;text-decoration:underline;display:block;margin:.8rem auto 0}
 
   /* app */
   #app{display:none}
-  header{background:var(--slate);color:var(--cream);padding:.8rem 1.5rem;display:flex;
-         align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
-         position:sticky;top:0;z-index:20}
+  header{background:var(--slate);color:var(--cream);padding:.8rem 1.5rem;display:flex;align-items:center;
+         justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:20}
   header .brand{display:flex;align-items:center;gap:.7rem}
-  header img{height:38px;width:38px;object-fit:contain;background:var(--cream);
-             border-radius:50%;padding:3px}
+  header img{height:38px;width:38px;object-fit:contain;background:var(--cream);border-radius:50%;padding:3px}
   header strong{font-family:'Playfair Display',serif;font-size:1.1rem;color:#fff}
   header .who{font-size:.85rem;opacity:.8}
-  header button{background:rgba(245,239,224,.15);color:var(--cream);padding:.4rem .9rem;
-                border-radius:4px;font-size:.85rem}
-  nav.tabs{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:.25rem;
-           padding:0 1rem;overflow-x:auto;position:sticky;top:58px;z-index:15}
-  nav.tabs button{background:none;padding:.9rem 1rem;font-size:.95rem;font-weight:600;
-                  color:var(--blue);border-bottom:3px solid transparent;white-space:nowrap}
+  header button{background:rgba(245,239,224,.15);color:var(--cream);padding:.4rem .9rem;border-radius:4px;font-size:.85rem}
+  nav.tabs{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:.25rem;padding:0 1rem;
+           overflow-x:auto;position:sticky;top:58px;z-index:15}
+  nav.tabs button{background:none;padding:.9rem 1rem;font-size:.95rem;font-weight:600;color:var(--blue);
+                  border-bottom:3px solid transparent;white-space:nowrap}
   nav.tabs button.on{color:var(--barn);border-bottom-color:var(--barn)}
   main{padding:1.5rem;max-width:1200px;margin:0 auto}
   section.page{display:none} section.page.on{display:block}
 
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.9rem;
-         margin-bottom:1.5rem}
-  .stat{background:#fff;border:1px solid var(--line);border-radius:8px;padding:1rem}
-  .stat .n{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;line-height:1}
-  .stat .l{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;
-           color:var(--blue);margin-top:.35rem}
-  .stat.alert .n{color:var(--barn)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.8rem;margin-bottom:1.5rem}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem}
+  .stat .n{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:900;line-height:1}
+  .stat .l{font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;color:var(--blue);margin-top:.35rem}
+  .stat.alert .n{color:var(--barn)} .stat.good .n{color:var(--green)}
+
+  .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-bottom:1.5rem}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+  .panel h3{font-family:'Playfair Display',serif;font-size:1.05rem;margin-bottom:.8rem}
+  .bars{display:flex;flex-direction:column;gap:.45rem}
+  .bar{display:grid;grid-template-columns:110px 1fr 42px;align-items:center;gap:.5rem;font-size:.85rem}
+  .bar .track{background:var(--cream);border-radius:3px;height:16px;overflow:hidden}
+  .bar .fill{height:100%;background:var(--barn);border-radius:3px}
+  .bar .fill.gold{background:var(--gold)} .bar .fill.green{background:var(--green)}
+  .bar .v{text-align:right;color:var(--blue);font-variant-numeric:tabular-nums}
+  .cols{display:flex;align-items:flex-end;gap:.5rem;height:130px;padding-top:.5rem}
+  .cols .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.3rem;height:100%}
+  .cols .cbar{width:100%;background:var(--barn);border-radius:3px 3px 0 0;min-height:2px}
+  .cols .cn{font-size:.78rem;font-weight:700}
+  .cols .cl{font-size:.7rem;color:var(--blue);white-space:nowrap}
+  .money{display:flex;height:22px;border-radius:4px;overflow:hidden;margin-bottom:.6rem}
+  .money span{display:block}
+  .key{display:flex;gap:1rem;font-size:.82rem;flex-wrap:wrap}
+  .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.35rem}
 
   h2{font-family:'Playfair Display',serif;font-size:1.35rem;margin:1.5rem 0 .7rem}
   table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);
         border-radius:8px;overflow:hidden;font-size:.93rem}
-  th{background:var(--slate);color:#fff;text-align:left;padding:.6rem .7rem;
-     font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}
+  th{background:var(--slate);color:#fff;text-align:left;padding:.6rem .7rem;font-size:.78rem;
+     text-transform:uppercase;letter-spacing:.05em}
   td{padding:.6rem .7rem;border-top:1px solid var(--line);vertical-align:top}
   tr.od td{background:#FBEFEE}
-  .pill{display:inline-block;padding:.12rem .55rem;border-radius:20px;font-size:.75rem;
-        font-weight:700;background:var(--cream);color:var(--wood)}
-  .pill.green{background:#E3F0E0;color:#2e7d32}
+  .pill{display:inline-block;padding:.12rem .55rem;border-radius:20px;font-size:.75rem;font-weight:700;
+        background:var(--cream);color:var(--wood)}
+  .pill.green{background:#E3F0E0;color:var(--green)}
   .pill.red{background:#F6CFCB;color:var(--barn)}
   .pill.gold{background:#F6E6C4;color:#8A6410}
   .empty{color:var(--blue);font-style:italic;padding:1rem 0}
   .wrap{overflow-x:auto}
-  @media(max-width:640px){ main{padding:1rem} nav.tabs{top:92px} }
+
+  /* dog grid */
+  .doggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1rem}
+  .dogcard{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;
+           cursor:pointer;text-align:left;padding:0;display:block;width:100%}
+  .dogcard:hover{border-color:var(--gold)}
+  .dogcard .ph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--cream)}
+  .dogcard .noph{width:100%;aspect-ratio:4/3;background:var(--cream);display:flex;align-items:center;
+                 justify-content:center;color:var(--wood);font-size:2rem;font-family:'Playfair Display',serif}
+  .dogcard .b{padding:.7rem .8rem}
+  .dogcard .nm{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;line-height:1.1}
+  .dogcard .mt{font-size:.82rem;color:var(--blue);margin:.2rem 0 .4rem}
+
+  /* detail sheet */
+  #sheet{position:fixed;inset:0;background:rgba(46,45,50,.55);display:none;z-index:40;
+         align-items:flex-start;justify-content:center;overflow-y:auto;padding:2rem 1rem}
+  #sheet.on{display:flex}
+  #sheetbox{background:#fff;border-radius:10px;max-width:640px;width:100%;overflow:hidden}
+  #sheetbox .hero{width:100%;max-height:340px;object-fit:cover;display:block}
+  #sheetbox .inner{padding:1.4rem 1.6rem 1.8rem}
+  #sheetbox h2{margin:0 0 .2rem;font-size:1.9rem}
+  #sheetbox .vit{color:var(--blue);font-size:.92rem;margin-bottom:1rem}
+  #sheetbox dl{display:grid;grid-template-columns:135px 1fr;gap:.45rem .8rem;font-size:.92rem;margin-top:1rem}
+  #sheetbox dt{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--blue);
+               font-weight:600;padding-top:.15rem}
+  #sheetbox p.story{font-size:.95rem;margin-bottom:.7rem}
+  #closes{background:var(--slate);color:var(--cream);padding:.5rem 1.1rem;border-radius:5px;
+          font-size:.9rem;margin-top:1.4rem}
+  @media(max-width:640px){ main{padding:1rem} nav.tabs{top:92px}
+    #sheetbox dl{grid-template-columns:1fr;gap:.1rem .8rem}
+    #sheetbox dt{margin-top:.6rem} }
 </style>
 </head>
 <body>
@@ -104,8 +141,7 @@
       <img src="images/web/logo_doghouse.jpg" alt="">
       <strong>DogTrack</strong>
     </div>
-    <div class="who"><span id="whoami"></span>
-      <button id="out">Sign out</button></div>
+    <div class="who"><span id="whoami"></span><button id="out">Sign out</button></div>
   </header>
 
   <nav class="tabs">
@@ -113,20 +149,30 @@
     <button data-p="dogs">Dogs</button>
     <button data-p="vet">Vetting due</button>
     <button data-p="apps">Applications</button>
-    <button data-p="fees">Fees owed</button>
+    <button data-p="fees">Fees</button>
     <button data-p="people">People</button>
   </nav>
 
   <main>
     <section class="page on" id="p-dash">
       <div class="stats" id="stats"></div>
+      <div class="panels">
+        <div class="panel"><h3>Adoptions by month</h3><div class="cols" id="chMonth"></div></div>
+        <div class="panel"><h3>Adoption fees</h3><div id="chMoney"></div></div>
+        <div class="panel"><h3>Who the applications want</h3><div class="bars" id="chBreed"></div></div>
+        <div class="panel"><h3>Where applicants are</h3><div class="bars" id="chState"></div></div>
+      </div>
+      <h2>In care right now</h2>
+      <div class="doggrid" id="dashDogs"></div>
       <h2>Due or overdue</h2>
       <div class="wrap" id="dashVet"></div>
     </section>
 
     <section class="page" id="p-dogs">
-      <h2>Dogs in care</h2>
-      <div class="wrap" id="dogs"></div>
+      <h2>In care</h2>
+      <div class="doggrid" id="dogsNow"></div>
+      <h2>Gone home</h2>
+      <div class="doggrid" id="dogsPast"></div>
     </section>
 
     <section class="page" id="p-vet">
@@ -140,7 +186,7 @@
     </section>
 
     <section class="page" id="p-fees">
-      <h2>Adoption fees outstanding</h2>
+      <h2>Adoption fees</h2>
       <div class="wrap" id="fees"></div>
     </section>
 
@@ -150,6 +196,8 @@
     </section>
   </main>
 </div>
+
+<div id="sheet"><div id="sheetbox"></div></div>
 
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -162,15 +210,16 @@ const $ = s => document.querySelector(s);
 const msg = (t, cls = 'err') => { const m = $('#msg'); m.textContent = t; m.className = 'msg ' + cls; };
 const esc = v => (v === null || v === undefined || v === '') ? '—'
   : String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const raw = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money = v => (v === null || v === undefined) ? '—'
-  : '$' + Number(v).toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:0});
+  : '$' + Number(v).toLocaleString(undefined, {maximumFractionDigits:0});
+const nice = s => String(s ?? '').replace(/_/g, ' ');
 
 function table(el, rows, cols, rowClass) {
   const box = $(el);
   if (!rows || !rows.length) { box.innerHTML = '<p class="empty">Nothing here yet.</p>'; return; }
-  box.innerHTML = '<table><thead><tr>' +
-    cols.map(c => `<th>${c.h}</th>`).join('') + '</tr></thead><tbody>' +
-    rows.map(r => `<tr class="${rowClass ? rowClass(r) : ''}">` +
+  box.innerHTML = '<table><thead><tr>' + cols.map(c => `<th>${c.h}</th>`).join('') +
+    '</tr></thead><tbody>' + rows.map(r => `<tr class="${rowClass ? rowClass(r) : ''}">` +
       cols.map(c => `<td>${c.f ? c.f(r) : esc(r[c.k])}</td>`).join('') + '</tr>').join('') +
     '</tbody></table>';
 }
@@ -184,17 +233,13 @@ $('#loginForm').addEventListener('submit', async e => {
   $('#go').disabled = false;
   if (error) msg(error.message);
 });
-
 $('#reset').addEventListener('click', async () => {
   const email = $('#email').value.trim();
   if (!email) return msg('Type your email first, then tap this.');
-  const { error } = await db.auth.resetPasswordForEmail(email,
-    { redirectTo: window.location.href });
+  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
   msg(error ? error.message : 'Check your email for a reset link.', error ? 'err' : 'ok');
 });
-
 $('#out').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
-
 db.auth.onAuthStateChange((_e, session) => {
   if (session) {
     $('#login').style.display = 'none';
@@ -214,70 +259,320 @@ document.querySelectorAll('nav.tabs button').forEach(b => {
   });
 });
 
-// ---------- data ----------
-const STAT = [
-  ['dogs_in_care','In care'], ['dogs_available','Available'],
-  ['open_applications','Open applications'], ['vetting_overdue','Vetting overdue', true],
-  ['vetting_due_30d','Due in 30 days'], ['fees_outstanding','Fees owed', false, true],
-  ['donations_this_month','Donations this month', false, true],
-  ['bank_balance','Bank balance', false, true], ['dogs_adopted','Adopted all time'],
-];
+// ---------- dog cards + detail sheet ----------
+let DOGS = [];
+const statusPill = s => s === 'available' ? `<span class="pill green">available</span>`
+  : s === 'adopted' ? `<span class="pill gold">adopted</span>`
+  : s === 'returned' || s === 'medical_hold' ? `<span class="pill red">${nice(s)}</span>`
+  : `<span class="pill">${nice(s)}</span>`;
 
+function dogCards(el, list) {
+  const box = $(el);
+  if (!list.length) { box.innerHTML = '<p class="empty">None.</p>'; return; }
+  box.innerHTML = list.map(d => `
+    <button class="dogcard" data-id="${d.id}">
+      ${d.photo_url ? `<img class="ph" src="${raw(d.photo_url)}" alt="${raw(d.name)}">`
+                    : `<div class="noph">${raw((d.name||'?')[0])}</div>`}
+      <div class="b">
+        <div class="nm">${esc(d.name)}</div>
+        <div class="mt">${esc(d.breed)}${d.age_estimate ? ' · ' + esc(d.age_estimate) : ''}</div>
+        ${statusPill(d.status)}
+        ${Number(d.fee_owed) > 0 && d.status === 'adopted'
+          ? ` <span class="pill red">${money(d.fee_owed)} owed</span>` : ''}
+      </div>
+    </button>`).join('');
+  box.querySelectorAll('.dogcard').forEach(c =>
+    c.addEventListener('click', () => openDog(c.dataset.id)));
+}
+
+function row(label, value) {
+  return (value === null || value === undefined || value === '')
+    ? '' : `<dt>${label}</dt><dd>${esc(value)}</dd>`;
+}
+
+const FORMS = {
+  'Vet visit': { table:'vet_visits', fields:[
+    ['visit_date','Date','date'],['clinic','Clinic','text'],['reason','Reason','text'],
+    ['findings','What they found','textarea'],['cost','Cost','number'],['paid_by','Paid by','text']] },
+  'Vaccination': { table:'vaccinations', fields:[
+    ['vaccine','Vaccine','text'],['given_date','Given','date'],['due_date','Next due','date'],
+    ['clinic','Clinic','text'],['lot_number','Lot number','text'],['notes','Notes','textarea']] },
+  'Heartworm test': { table:'heartworm_tests', fields:[
+    ['test_date','Tested','date'],['result','Result','text'],['retest_due','Retest due','date'],
+    ['notes','Notes','textarea']] },
+  'Procedure': { table:'procedures', fields:[
+    ['procedure','Procedure','text'],['scheduled_date','Scheduled','date'],
+    ['procedure_date','Done on','date'],['clinic','Clinic','text'],['cost','Cost','number'],
+    ['notes','Notes','textarea']] },
+  'Medication': { table:'medications', fields:[
+    ['medication','Medication','text'],['dose','Dose','text'],['frequency','How often','text'],
+    ['start_date','Started','date'],['end_date','Ends','date'],['notes','Notes','textarea']] },
+  'Note': { table:'notes', fields:[['body','Note','textarea']] },
+};
+
+async function dogHistory(id) {
+  const [vv, vac, hw, pr, md, nt] = await Promise.all([
+    db.from('vet_visits').select('*').eq('dog_id', id).order('visit_date', {ascending:false}),
+    db.from('vaccinations').select('*').eq('dog_id', id).order('given_date', {ascending:false}),
+    db.from('heartworm_tests').select('*').eq('dog_id', id).order('test_date', {ascending:false}),
+    db.from('procedures').select('*').eq('dog_id', id).order('procedure_date', {ascending:false}),
+    db.from('medications').select('*').eq('dog_id', id).order('start_date', {ascending:false}),
+    db.from('notes').select('*').eq('dog_id', id).order('created_at', {ascending:false}),
+  ]);
+  const items = [];
+  (vv.data||[]).forEach(r => items.push([r.visit_date,'Vet visit',
+    [r.clinic, r.reason, r.findings, r.cost ? money(r.cost) : null].filter(Boolean).join(' · ')]));
+  (vac.data||[]).forEach(r => items.push([r.given_date,'Vaccination',
+    [r.vaccine, r.clinic, r.due_date ? 'next due ' + r.due_date : null].filter(Boolean).join(' · ')]));
+  (hw.data||[]).forEach(r => items.push([r.test_date,'Heartworm',
+    [r.result, r.retest_due ? 'retest ' + r.retest_due : null, r.notes].filter(Boolean).join(' · ')]));
+  (pr.data||[]).forEach(r => items.push([r.procedure_date || r.scheduled_date,'Procedure',
+    [r.procedure, r.completed ? 'done' : 'scheduled', r.clinic, r.cost ? money(r.cost) : null]
+      .filter(Boolean).join(' · ')]));
+  (md.data||[]).forEach(r => items.push([r.start_date,'Medication',
+    [r.medication, r.dose, r.frequency, r.active === false ? 'stopped' : null]
+      .filter(Boolean).join(' · ')]));
+  (nt.data||[]).forEach(r => items.push([String(r.created_at).slice(0,10),'Note',
+    [r.body, r.author ? '— ' + r.author : null].filter(Boolean).join(' ')]));
+  items.sort((a, b) => String(b[0] || '').localeCompare(String(a[0] || '')));
+  const box = document.getElementById('hist');
+  if (!box) return;
+  box.innerHTML = items.length
+    ? '<table><tbody>' + items.map(([d, k, t]) =>
+        `<tr><td style="white-space:nowrap">${esc(d)}</td><td><span class="pill">${k}</span></td>
+         <td>${esc(t)}</td></tr>`).join('') + '</tbody></table>'
+    : '<p class="empty">No medical history recorded yet.</p>';
+}
+
+function addForm(dogId, dogName) {
+  const sel = Object.keys(FORMS).map(k => `<option>${k}</option>`).join('');
+  return `
+  <div class="panel" style="margin-top:1.4rem">
+    <h3>Add to ${esc(dogName)}'s file</h3>
+    <label for="fkind">What are you adding?</label>
+    <select id="fkind" style="width:100%;padding:.6rem;border:1px solid var(--line);border-radius:5px;
+      font-family:inherit;font-size:1rem;margin-bottom:1rem">${sel}</select>
+    <div id="ffields"></div>
+    <button class="btn" id="fsave" data-dog="${dogId}">Save</button>
+    <p class="msg" id="fmsg"></p>
+  </div>`;
+}
+
+function renderFields() {
+  const kind = document.getElementById('fkind').value;
+  document.getElementById('ffields').innerHTML = FORMS[kind].fields.map(([k, label, type]) =>
+    type === 'textarea'
+      ? `<label for="f_${k}">${label}</label><textarea id="f_${k}" rows="3"
+           style="width:100%;padding:.6rem;border:1px solid var(--line);border-radius:5px;
+           font-family:inherit;font-size:1rem;margin-bottom:1rem"></textarea>`
+      : `<label for="f_${k}">${label}</label><input id="f_${k}" type="${type}">`).join('');
+}
+
+async function saveForm() {
+  const kind = document.getElementById('fkind').value;
+  const spec = FORMS[kind];
+  const dogId = Number(document.getElementById('fsave').dataset.dog);
+  const row = { dog_id: dogId };
+  let any = false;
+  spec.fields.forEach(([k]) => {
+    const v = document.getElementById('f_' + k).value.trim();
+    if (v !== '') { row[k] = v; any = true; }
+  });
+  const fm = document.getElementById('fmsg');
+  if (!any) { fm.textContent = 'Fill in at least one field.'; fm.className = 'msg err'; return; }
+  if (spec.table === 'notes') {
+    const { data: { user } } = await db.auth.getUser();
+    row.author = user ? user.email : null;
+  }
+  if (spec.table === 'procedures' && row.procedure_date) row.completed = true;
+  document.getElementById('fsave').disabled = true;
+  const { error } = await db.from(spec.table).insert(row);
+  document.getElementById('fsave').disabled = false;
+  if (error) { fm.textContent = error.message; fm.className = 'msg err'; return; }
+  fm.textContent = kind + ' saved.'; fm.className = 'msg ok';
+  renderFields();
+  dogHistory(dogId);
+}
+
+function openDog(id) {
+  const d = DOGS.find(x => String(x.id) === String(id));
+  if (!d) return;
+  const vit = [d.age_estimate, d.sex, d.breed, d.color,
+               d.weight_lb ? d.weight_lb + ' lb' : null].filter(Boolean).map(esc).join(' · ');
+  $('#sheetbox').innerHTML = `
+    ${d.photo_url ? `<img class="hero" src="${raw(d.photo_url)}" alt="${raw(d.name)}">` : ''}
+    <div class="inner">
+      <h2>${esc(d.name)}</h2>
+      <div class="vit">${vit}${d.former_names ? ' · formerly ' + esc(d.former_names) : ''}</div>
+      ${statusPill(d.status)}
+      ${d.backstory ? `<p class="story" style="margin-top:1rem">${esc(d.backstory)}</p>` : ''}
+      ${d.bio ? `<p class="story">${esc(d.bio)}</p>` : ''}
+      <dl>
+        ${row('Intake', [d.intake_date, d.intake_source].filter(Boolean).join(' · '))}
+        ${row('Surrendered by', d.surrendered_by_name)}
+        ${row('Microchip', d.microchip ? d.microchip + (d.microchip_registered ? ' (registered)' : ' (NOT registered)') : null)}
+        ${row('Medical', d.medical_summary)}
+        ${row('Training', d.training)}
+        ${row('With dogs', d.good_with_dogs)}
+        ${row('With cats', d.good_with_cats)}
+        ${row('With kids', d.good_with_kids)}
+        ${row('Foster', d.foster)}
+        ${row('Adopter', d.adopter)}
+        ${row('Adopter phone', d.adopter_phone)}
+        ${row('Adopter email', d.adopter_email)}
+        ${row('Adopted', d.adopted_date)}
+        ${row('Fee', d.adoption_fee ? money(d.adoption_fee) + ' · ' + money(d.fee_paid) + ' paid'
+              + (Number(d.fee_owed) > 0 ? ' · ' + money(d.fee_owed) + ' OWED' : ' · paid in full') : null)}
+        ${row('Paid by', [d.fee_method, d.fee_paid_date].filter(Boolean).join(' · '))}
+        ${row('On the website', d.website_listed ? 'yes' : 'no')}
+      </dl>
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.6rem 0 .6rem">
+        Vetting records</h3>
+      <div class="wrap" id="hist"><p class="empty">Loading…</p></div>
+      ${addForm(d.id, d.name)}
+      <button id="closes">Close</button>
+    </div>`;
+  $('#sheet').classList.add('on');
+  $('#sheet').scrollTop = 0;
+  $('#closes').addEventListener('click', () => $('#sheet').classList.remove('on'));
+  document.getElementById('fkind').addEventListener('change', renderFields);
+  document.getElementById('fsave').addEventListener('click', saveForm);
+  renderFields();
+  dogHistory(d.id);
+}
+$('#sheet').addEventListener('click', e => {
+  if (e.target.id === 'sheet') $('#sheet').classList.remove('on');
+});
+
+// ---------- charts ----------
+function barList(el, pairs, cls) {
+  const max = Math.max(1, ...pairs.map(p => p[1]));
+  $(el).innerHTML = pairs.length ? pairs.map(([k, v]) => `
+    <div class="bar"><span>${esc(k)}</span>
+      <span class="track"><span class="fill ${cls || ''}" style="width:${v / max * 100}%"></span></span>
+      <span class="v">${v}</span></div>`).join('')
+    : '<p class="empty">No data.</p>';
+}
+
+function monthCols(dates) {
+  const now = new Date(); const buckets = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    buckets.push([d.toLocaleString(undefined, {month:'short'}),
+                  d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'), 0]);
+  }
+  dates.filter(Boolean).forEach(ds => {
+    const key = String(ds).slice(0, 7);
+    const b = buckets.find(x => x[1] === key); if (b) b[2]++;
+  });
+  const max = Math.max(1, ...buckets.map(b => b[2]));
+  $('#chMonth').innerHTML = buckets.map(b => `
+    <div class="c"><span class="cn">${b[2] || ''}</span>
+      <span class="cbar" style="height:${b[2] / max * 100}%"></span>
+      <span class="cl">${b[0]}</span></div>`).join('');
+}
+
+function moneyBar(paid, owed) {
+  const total = paid + owed || 1;
+  $('#chMoney').innerHTML = `
+    <div class="money">
+      <span style="width:${paid/total*100}%;background:var(--green)"></span>
+      <span style="width:${owed/total*100}%;background:var(--barn)"></span>
+    </div>
+    <div class="key">
+      <span><i style="background:var(--green)"></i>${money(paid)} collected</span>
+      <span><i style="background:var(--barn)"></i>${money(owed)} outstanding</span>
+    </div>
+    <p style="font-size:.85rem;color:var(--blue);margin-top:.6rem">
+      ${money(paid + owed)} in fees all time</p>`;
+}
+
+const topN = (rows, key, n = 6) => {
+  const m = {};
+  rows.forEach(r => { const v = r[key]; if (v) m[v] = (m[v] || 0) + 1; });
+  return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n);
+};
+
+// ---------- data ----------
 async function load() {
-  const [d, dogs, vet, apps, fees, people] = await Promise.all([
-    db.from('v_dashboard').select('*').single(),
-    db.from('v_active_dogs').select('*'),
+  const [dogs, vet, apps, fees, people, dons] = await Promise.all([
+    db.from('v_all_dogs').select('*'),
     db.from('v_vetting_due').select('*'),
     db.from('applications').select('*').order('applicant_name'),
-    db.from('v_fees_owed').select('*'),
+    db.from('v_adoption_fees').select('*'),
     db.from('people').select('*').order('full_name'),
+    db.from('donations').select('amount,given_on'),
   ]);
 
-  if (d.data) {
-    $('#stats').innerHTML = STAT.map(([k, label, alert, cash]) => `
-      <div class="stat${alert && d.data[k] > 0 ? ' alert' : ''}">
-        <div class="n">${cash ? money(d.data[k]) : d.data[k]}</div>
-        <div class="l">${label}</div>
-      </div>`).join('');
-  }
+  DOGS = dogs.data || [];
+  const A = apps.data || [], F = fees.data || [], V = vet.data || [];
+  const inCare = DOGS.filter(d => !['adopted','transferred','deceased'].includes(d.status));
+  const gone = DOGS.filter(d => d.status === 'adopted');
+  const open = A.filter(a => a.status === 'open');
+
+  const paid = F.reduce((s, r) => s + Number(r.fee_paid || 0), 0);
+  const owed = F.filter(r => r.adopter).reduce((s, r) => s + Number(r.owed || 0), 0);
+  const overdue = V.filter(r => r.days_out < 0).length;
+
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  const donMonth = (dons.data || []).filter(d => String(d.given_on || '').startsWith(thisMonth))
+                     .reduce((s, d) => s + Number(d.amount || 0), 0);
+  const donAll = (dons.data || []).reduce((s, d) => s + Number(d.amount || 0), 0);
+
+  const tiles = [
+    ['In care', inCare.length],
+    ['Available', DOGS.filter(d => d.status === 'available').length, 'good'],
+    ['Gone home', gone.length],
+    ['Open applications', open.length],
+    ['Fees collected', money(paid), 'good'],
+    ['Fees owed', money(owed), owed > 0 ? 'alert' : 'good'],
+    ['Vetting due', V.length, overdue > 0 ? 'alert' : ''],
+    ['Donations this month', money(donMonth)],
+    ['Donations all time', money(donAll)],
+    ['People on file', (people.data || []).length],
+    ['Do not adopt', (people.data || []).filter(p => p.do_not_adopt).length, 'alert'],
+  ];
+  $('#stats').innerHTML = tiles.map(([l, n, cls]) =>
+    `<div class="stat ${cls || ''}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+
+  monthCols(gone.map(d => d.fee_paid_date || d.adopted_date));
+  moneyBar(paid, owed);
+  barList('#chBreed', topN(A, 'dog_wanted', 6), 'gold');
+  barList('#chState', topN(A, 'state', 6));
+
+  dogCards('#dashDogs', inCare);
+  dogCards('#dogsNow', inCare);
+  dogCards('#dogsPast', gone);
 
   const vetCols = [
-    {h:'Dog', k:'dog'}, {h:'What', k:'item'}, {h:'Type', k:'kind'},
-    {h:'Due', k:'due'},
+    {h:'Dog', k:'dog'}, {h:'What', k:'item'}, {h:'Type', k:'kind'}, {h:'Due', k:'due'},
     {h:'', f:r => r.days_out < 0 ? '<span class="pill red">overdue</span>'
       : r.days_out <= 7 ? '<span class="pill">this week</span>' : ''},
   ];
-  const overdue = r => r.days_out < 0 ? 'od' : '';
-  table('#vet', vet.data, vetCols, overdue);
-  table('#dashVet', (vet.data || []).slice(0, 8), vetCols, overdue);
+  const od = r => r.days_out < 0 ? 'od' : '';
+  table('#vet', V, vetCols, od);
+  table('#dashVet', V.slice(0, 8), vetCols, od);
 
-  table('#dogs', dogs.data, [
-    {h:'Name', k:'name'}, {h:'Breed', k:'breed'}, {h:'Sex', k:'sex'},
-    {h:'Weight', f:r => r.weight_lb ? r.weight_lb + ' lb' : '—'},
-    {h:'Status', f:r => `<span class="pill">${esc(r.status).replace(/_/g,' ')}</span>`},
-    {h:'Intake', k:'intake_date'}, {h:'Foster', k:'foster'},
-    {h:'Fee owed', f:r => Number(r.fee_owed) > 0
-      ? `<span class="pill red">${money(r.fee_owed)}</span>` : '—'},
-    {h:'Chip', k:'microchip'},
-  ]);
-
-  table('#apps', apps.data, [
+  table('#apps', A.filter(a => a.status !== 'adopted'), [
     {h:'Applicant', k:'applicant_name'},
     {h:'Status', f:r => r.status === 'open' ? '<span class="pill green">open</span>'
-      : r.status === 'adopted' ? '<span class="pill gold">adopted</span>'
       : r.status === 'not eligible' ? '<span class="pill red">not eligible</span>'
       : `<span class="pill">${esc(r.status)}</span>`},
+    {h:'Applied', k:'submitted_at'},
     {h:'Dog wanted', k:'dog_wanted'},
     {h:'Where', f:r => esc([r.city, r.state].filter(Boolean).join(', '))},
     {h:'Phone', k:'phone'}, {h:'Email', k:'email'}, {h:'Notes', k:'notes'},
   ]);
 
-  table('#fees', fees.data, [
-    {h:'Dog', k:'name'}, {h:'Adopter', k:'adopter'}, {h:'Phone', k:'phone'},
+  table('#fees', F, [
+    {h:'Dog', k:'name'},
+    {h:'Status', f:r => statusPill(r.status)},
+    {h:'Adopter', k:'adopter'}, {h:'Phone', k:'phone'},
     {h:'Fee', f:r => money(r.adoption_fee)}, {h:'Paid', f:r => money(r.fee_paid)},
-    {h:'Owed', f:r => `<span class="pill red">${money(r.owed)}</span>`},
-    {h:'Adopted', k:'adopted_date'},
-  ]);
+    {h:'Owed', f:r => Number(r.owed) > 0 && r.adopter
+      ? `<span class="pill red">${money(r.owed)}</span>` : '—'},
+    {h:'How', k:'fee_method'}, {h:'Date', k:'fee_paid_date'},
+  ], r => Number(r.owed) > 0 && r.adopter ? 'od' : '');
 
   table('#people', people.data, [
     {h:'Name', f:r => r.do_not_adopt
