@@ -134,6 +134,17 @@ ul.l li:last-child{border-bottom:0}
 .alertbar{background:#17120a;border:1px solid #3a2e14;border-left:3px solid var(--amb);border-radius:4px;
           padding:10px 14px;margin:0 0 16px;font-size:14.5px}
 .alertbar b{color:var(--amb);letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;display:block}
+/* line of the day */
+.quote{border:1px solid var(--line);border-left:3px solid var(--amb);background:rgba(8,18,28,.6);
+       border-radius:6px;padding:clamp(22px,2.4vw,40px) clamp(26px,3vw,56px);position:relative;overflow:hidden}
+.quote p{font-family:Rajdhani,Inter,sans-serif;font-weight:600;line-height:1.16;letter-spacing:.005em;
+         font-size:clamp(26px,2.9vw,52px);color:var(--ink)}
+.quote cite{display:block;margin-top:12px;font-style:normal;color:var(--amb);
+            font-size:clamp(13px,1vw,17px);letter-spacing:.14em;text-transform:uppercase}
+.quote::after{content:"";position:absolute;inset:0;pointer-events:none;
+              background:linear-gradient(100deg,transparent 40%,rgba(255,181,71,.06) 50%,transparent 60%);
+              transform:translateX(-100%);animation:shine 16s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.quote::after{animation:none}}
 /* tabs + tables */
 nav.tabs{display:flex;gap:2px;padding:0 clamp(20px,2.2vw,40px);margin:0;
          border-bottom:1px solid var(--line);overflow-x:auto}
@@ -281,6 +292,7 @@ h2{font-size:27px}
   <div class="band page" id="t-invoices"></div>
   <div class="band page" id="t-clients"></div>
   <div class="band page" id="t-diary"></div>
+  <div class="band" style="padding-top:0"><div class="quote" id="quote"></div></div>
   <div class="band statusline" id="sync">—</div>
 </div>
 
@@ -830,9 +842,62 @@ $('#setkey').onclick=()=>{
   ticker();
 };
 
+/* ---------- line of the day ---------- */
+const LINES=[
+ ["A righteous man cares for the needs of his animal.","Proverbs 12:10"],
+ ["Open your mouth for the mute, for the rights of all who are destitute.","Proverbs 31:8"],
+ ["Let us not grow weary of doing good, for in due season we will reap, if we do not give up.","Galatians 6:9"],
+ ["Whatever you do, work heartily, as for the Lord and not for men.","Colossians 3:23"],
+ ["Commit your work to the Lord, and your plans will be established.","Proverbs 16:3"],
+ ["They that wait upon the Lord shall renew their strength.","Isaiah 40:31"],
+ ["Fear not, for I am with you; be not dismayed, for I am your God.","Isaiah 41:10"],
+ ["Behold, I am doing a new thing; now it springs forth, do you not perceive it?","Isaiah 43:19"],
+ ["Here am I. Send me.","Isaiah 6:8"],
+ ["He gives power to the faint, and to him who has no might he increases strength.","Isaiah 40:29"],
+ ["The Lord will guide you continually, and satisfy your desire in scorched places.","Isaiah 58:11"],
+ ["Learn to do good; seek justice, correct oppression.","Isaiah 1:17"],
+ ["Whoever is kind to the poor lends to the Lord.","Proverbs 19:17"],
+ ["Be strong and courageous. Do not be frightened.","Joshua 1:9"],
+ ["The plans of the diligent lead surely to abundance.","Proverbs 21:5"],
+ ["A man's heart plans his way, but the Lord directs his steps.","Proverbs 16:9"],
+ ["Do not despise these small beginnings.","Zechariah 4:10"],
+ ["Carry each other's burdens.","Galatians 6:2"],
+ ["Let all that you do be done in love.","1 Corinthians 16:14"],
+ ["Cast your burden on the Lord, and he will sustain you.","Psalm 55:22"],
+ ["Nothing worth doing is completed in our lifetime; therefore we must be saved by hope.","Reinhold Niebuhr"],
+ ["The best time to plant a tree was twenty years ago. The second best time is now.","Proverb"],
+ ["Hard things are hard. Do them anyway.","—"],
+ ["Saving one dog will not change the world, but it will change the world for that one dog.","—"],
+ ["Until one has loved an animal, a part of one's soul remains unawakened.","Anatole France"],
+ ["It is not the critic who counts. The credit belongs to the man who is actually in the arena.","Theodore Roosevelt"],
+ ["Do what you can, with what you have, where you are.","Theodore Roosevelt"],
+ ["The work will teach you how to do it.","Estonian proverb"],
+ ["Measure twice. Cut once. Then get on with it.","—"],
+ ["You do not rise to the level of your goals. You fall to the level of your systems.","James Clear"],
+ ["Courage is not having the strength to go on; it is going on when you don't have the strength.","—"],
+ ["A smooth sea never made a skilled sailor.","Proverb"],
+ ["Finish each day and be done with it. You have done what you could.","Ralph Waldo Emerson"],
+ ["The quieter you become, the more you can hear.","Ram Dass"],
+ ["What you do today matters more than what you say you'll do tomorrow.","—"],
+ ["Be the person your dog thinks you are.","—"],
+ ["Rest is part of the work.","—"],
+ ["Every house you build outlasts the day you had building it.","—"],
+ ["Start where you stand. Use what you have.","—"],
+ ["Patience and perseverance have a magical effect, before which difficulties disappear.","John Quincy Adams"],
+ ["The righteous man falls seven times and rises again.","Proverbs 24:16"],
+ ["Trust in the Lord with all your heart, and lean not on your own understanding.","Proverbs 3:5"]
+];
+function quoteOfDay(){
+  const d=new Date();
+  const day=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+  const [text,who]=LINES[day%LINES.length];
+  $('#quote').innerHTML=`<p>&ldquo;${esc(text)}&rdquo;</p>`+(who&&who!=='—'?`<cite>${esc(who)}</cite>`:'');
+}
+
 async function boot(){
   $('#login').style.display='none';$('#app').classList.add('on');
   tick();setInterval(()=>{tick();gauges()},15000);
+  quoteOfDay();setInterval(quoteOfDay,3600000);
   weather();setInterval(weather,900000);
   ticker();setInterval(ticker,300000);
   try{await load();render()}catch(e){$('#sync').textContent='Could not load '+e.message}
