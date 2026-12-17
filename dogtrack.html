@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>DogTrack — Rockys Rescue Ranch</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--barn:#A8322C;--wood:#7A4F2D;--cream:#F5EFE0;--slate:#2E2D32;
+        --blue:#5A5862;--gold:#C8952A;--light:#F9F6F0;--line:#E2DCD0}
+  body{font-family:'Source Sans 3',sans-serif;background:var(--light);color:var(--slate);line-height:1.5}
+  a{color:var(--barn)}
+
+  /* login */
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;
+         background:var(--slate)}
+  .card{background:#fff;border-radius:10px;padding:2.5rem;width:100%;max-width:400px;
+        box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .card img{height:70px;width:70px;object-fit:contain;background:var(--cream);
+            border-radius:50%;padding:5px;display:block;margin:0 auto 1rem}
+  .card h1{font-family:'Playfair Display',serif;font-size:1.7rem;text-align:center}
+  .card .sub{text-align:center;color:var(--blue);font-size:.9rem;margin-bottom:1.5rem}
+  label{display:block;font-size:.8rem;font-weight:600;letter-spacing:.06em;
+        text-transform:uppercase;color:var(--blue);margin-bottom:.3rem}
+  input{width:100%;padding:.7rem .8rem;border:1px solid var(--line);border-radius:5px;
+        font-size:1rem;font-family:inherit;margin-bottom:1rem}
+  input:focus{outline:2px solid var(--gold);border-color:transparent}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .btn{background:var(--barn);color:#fff;padding:.75rem 1.4rem;border-radius:5px;
+       font-size:1rem;font-weight:600;width:100%}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .msg{font-size:.9rem;margin-top:.9rem;text-align:center;min-height:1.2em}
+  .msg.err{color:var(--barn)} .msg.ok{color:#2e7d32}
+  .linkbtn{background:none;color:var(--blue);font-size:.85rem;text-decoration:underline;
+           display:block;margin:.8rem auto 0}
+
+  /* app */
+  #app{display:none}
+  header{background:var(--slate);color:var(--cream);padding:.8rem 1.5rem;display:flex;
+         align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+         position:sticky;top:0;z-index:20}
+  header .brand{display:flex;align-items:center;gap:.7rem}
+  header img{height:38px;width:38px;object-fit:contain;background:var(--cream);
+             border-radius:50%;padding:3px}
+  header strong{font-family:'Playfair Display',serif;font-size:1.1rem;color:#fff}
+  header .who{font-size:.85rem;opacity:.8}
+  header button{background:rgba(245,239,224,.15);color:var(--cream);padding:.4rem .9rem;
+                border-radius:4px;font-size:.85rem}
+  nav.tabs{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:.25rem;
+           padding:0 1rem;overflow-x:auto;position:sticky;top:58px;z-index:15}
+  nav.tabs button{background:none;padding:.9rem 1rem;font-size:.95rem;font-weight:600;
+                  color:var(--blue);border-bottom:3px solid transparent;white-space:nowrap}
+  nav.tabs button.on{color:var(--barn);border-bottom-color:var(--barn)}
+  main{padding:1.5rem;max-width:1200px;margin:0 auto}
+  section.page{display:none} section.page.on{display:block}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.9rem;
+         margin-bottom:1.5rem}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:8px;padding:1rem}
+  .stat .n{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;line-height:1}
+  .stat .l{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;
+           color:var(--blue);margin-top:.35rem}
+  .stat.alert .n{color:var(--barn)}
+
+  h2{font-family:'Playfair Display',serif;font-size:1.35rem;margin:1.5rem 0 .7rem}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);
+        border-radius:8px;overflow:hidden;font-size:.93rem}
+  th{background:var(--slate);color:#fff;text-align:left;padding:.6rem .7rem;
+     font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:.6rem .7rem;border-top:1px solid var(--line);vertical-align:top}
+  tr.od td{background:#FBEFEE}
+  .pill{display:inline-block;padding:.12rem .55rem;border-radius:20px;font-size:.75rem;
+        font-weight:700;background:var(--cream);color:var(--wood)}
+  .pill.green{background:#E3F0E0;color:#2e7d32}
+  .pill.red{background:#F6CFCB;color:var(--barn)}
+  .empty{color:var(--blue);font-style:italic;padding:1rem 0}
+  .wrap{overflow-x:auto}
+  @media(max-width:640px){ main{padding:1rem} nav.tabs{top:92px} }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="card" id="loginForm">
+    <img src="images/web/logo_doghouse.jpg" alt="">
+    <h1>DogTrack</h1>
+    <p class="sub">Rockys Rescue Ranch — staff only</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn" id="go" type="submit">Sign in</button>
+    <button class="linkbtn" type="button" id="reset">Forgot password?</button>
+    <p class="msg" id="msg"></p>
+  </form>
+</div>
+
+<div id="app">
+  <header>
+    <div class="brand">
+      <img src="images/web/logo_doghouse.jpg" alt="">
+      <strong>DogTrack</strong>
+    </div>
+    <div class="who"><span id="whoami"></span>
+      <button id="out">Sign out</button></div>
+  </header>
+
+  <nav class="tabs">
+    <button data-p="dash" class="on">Dashboard</button>
+    <button data-p="dogs">Dogs</button>
+    <button data-p="vet">Vetting due</button>
+    <button data-p="apps">Applications</button>
+    <button data-p="fees">Fees owed</button>
+    <button data-p="people">People</button>
+  </nav>
+
+  <main>
+    <section class="page on" id="p-dash">
+      <div class="stats" id="stats"></div>
+      <h2>Due or overdue</h2>
+      <div class="wrap" id="dashVet"></div>
+    </section>
+
+    <section class="page" id="p-dogs">
+      <h2>Dogs in care</h2>
+      <div class="wrap" id="dogs"></div>
+    </section>
+
+    <section class="page" id="p-vet">
+      <h2>Vetting due in the next 30 days</h2>
+      <div class="wrap" id="vet"></div>
+    </section>
+
+    <section class="page" id="p-apps">
+      <h2>Open applications</h2>
+      <div class="wrap" id="apps"></div>
+    </section>
+
+    <section class="page" id="p-fees">
+      <h2>Adoption fees outstanding</h2>
+      <div class="wrap" id="fees"></div>
+    </section>
+
+    <section class="page" id="p-people">
+      <h2>People</h2>
+      <div class="wrap" id="people"></div>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = 'https://ttuascspqspmjaeeoxwz.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_e7lZXGa-9bKlL03tXUXR2A_AhJ3dPOw';
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = s => document.querySelector(s);
+const msg = (t, cls = 'err') => { const m = $('#msg'); m.textContent = t; m.className = 'msg ' + cls; };
+const esc = v => (v === null || v === undefined || v === '') ? '—'
+  : String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money = v => (v === null || v === undefined) ? '—'
+  : '$' + Number(v).toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:0});
+
+function table(el, rows, cols, rowClass) {
+  const box = $(el);
+  if (!rows || !rows.length) { box.innerHTML = '<p class="empty">Nothing here yet.</p>'; return; }
+  box.innerHTML = '<table><thead><tr>' +
+    cols.map(c => `<th>${c.h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr class="${rowClass ? rowClass(r) : ''}">` +
+      cols.map(c => `<td>${c.f ? c.f(r) : esc(r[c.k])}</td>`).join('') + '</tr>').join('') +
+    '</tbody></table>';
+}
+
+// ---------- auth ----------
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#go').disabled = true; msg('Signing in…', 'ok');
+  const { error } = await db.auth.signInWithPassword({
+    email: $('#email').value.trim(), password: $('#pw').value });
+  $('#go').disabled = false;
+  if (error) msg(error.message);
+});
+
+$('#reset').addEventListener('click', async () => {
+  const email = $('#email').value.trim();
+  if (!email) return msg('Type your email first, then tap this.');
+  const { error } = await db.auth.resetPasswordForEmail(email,
+    { redirectTo: window.location.href });
+  msg(error ? error.message : 'Check your email for a reset link.', error ? 'err' : 'ok');
+});
+
+$('#out').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+
+db.auth.onAuthStateChange((_e, session) => {
+  if (session) {
+    $('#login').style.display = 'none';
+    $('#app').style.display = 'block';
+    $('#whoami').textContent = session.user.email + ' · ';
+    load();
+  }
+});
+
+// ---------- tabs ----------
+document.querySelectorAll('nav.tabs button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(x => x.classList.remove('on'));
+    document.querySelectorAll('section.page').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    $('#p-' + b.dataset.p).classList.add('on');
+  });
+});
+
+// ---------- data ----------
+const STAT = [
+  ['dogs_in_care','In care'], ['dogs_available','Available'],
+  ['open_applications','Open applications'], ['vetting_overdue','Vetting overdue', true],
+  ['vetting_due_30d','Due in 30 days'], ['fees_outstanding','Fees owed', false, true],
+  ['donations_this_month','Donations this month', false, true],
+  ['bank_balance','Bank balance', false, true], ['dogs_adopted','Adopted all time'],
+];
+
+async function load() {
+  const [d, dogs, vet, apps, fees, people] = await Promise.all([
+    db.from('v_dashboard').select('*').single(),
+    db.from('v_active_dogs').select('*'),
+    db.from('v_vetting_due').select('*'),
+    db.from('applications').select('*').eq('status','open').order('submitted_at',{ascending:false}),
+    db.from('v_fees_owed').select('*'),
+    db.from('people').select('*').order('full_name'),
+  ]);
+
+  if (d.data) {
+    $('#stats').innerHTML = STAT.map(([k, label, alert, cash]) => `
+      <div class="stat${alert && d.data[k] > 0 ? ' alert' : ''}">
+        <div class="n">${cash ? money(d.data[k]) : d.data[k]}</div>
+        <div class="l">${label}</div>
+      </div>`).join('');
+  }
+
+  const vetCols = [
+    {h:'Dog', k:'dog'}, {h:'What', k:'item'}, {h:'Type', k:'kind'},
+    {h:'Due', k:'due'},
+    {h:'', f:r => r.days_out < 0 ? '<span class="pill red">overdue</span>'
+      : r.days_out <= 7 ? '<span class="pill">this week</span>' : ''},
+  ];
+  const overdue = r => r.days_out < 0 ? 'od' : '';
+  table('#vet', vet.data, vetCols, overdue);
+  table('#dashVet', (vet.data || []).slice(0, 8), vetCols, overdue);
+
+  table('#dogs', dogs.data, [
+    {h:'Name', k:'name'}, {h:'Breed', k:'breed'}, {h:'Sex', k:'sex'},
+    {h:'Weight', f:r => r.weight_lb ? r.weight_lb + ' lb' : '—'},
+    {h:'Status', f:r => `<span class="pill">${esc(r.status).replace(/_/g,' ')}</span>`},
+    {h:'Intake', k:'intake_date'}, {h:'Foster', k:'foster'},
+    {h:'Fee owed', f:r => Number(r.fee_owed) > 0
+      ? `<span class="pill red">${money(r.fee_owed)}</span>` : '—'},
+    {h:'Chip', k:'microchip'},
+  ]);
+
+  table('#apps', apps.data, [
+    {h:'Date', k:'submitted_at'}, {h:'Applicant', k:'applicant_name'},
+    {h:'Dog wanted', k:'dog_wanted'},
+    {h:'Where', f:r => esc([r.city, r.state].filter(Boolean).join(', '))},
+    {h:'Phone', k:'phone'}, {h:'Email', k:'email'}, {h:'Notes', k:'notes'},
+  ]);
+
+  table('#fees', fees.data, [
+    {h:'Dog', k:'name'}, {h:'Adopter', k:'adopter'}, {h:'Phone', k:'phone'},
+    {h:'Fee', f:r => money(r.adoption_fee)}, {h:'Paid', f:r => money(r.fee_paid)},
+    {h:'Owed', f:r => `<span class="pill red">${money(r.owed)}</span>`},
+    {h:'Adopted', k:'adopted_date'},
+  ]);
+
+  table('#people', people.data, [
+    {h:'Name', f:r => r.do_not_adopt
+      ? `${esc(r.full_name)} <span class="pill red">do not adopt</span>` : esc(r.full_name)},
+    {h:'Roles', f:r => (r.roles || []).join(', ') || '—'},
+    {h:'Phone', k:'phone'}, {h:'Email', k:'email'},
+    {h:'Where', f:r => esc([r.city, r.state].filter(Boolean).join(', '))},
+    {h:'Notes', f:r => esc(r.do_not_adopt ? (r.dna_reason || r.notes) : r.notes)},
+  ]);
+}
+</script>
+</body>
+</html>
