@@ -795,11 +795,14 @@ const SYMS=[['NVDA','Nvidia'],['TSLA','Tesla'],['SLV','Silver (SLV)']];
 function fkey(){try{return localStorage.getItem('hq_fin')||''}catch(e){return''}}
 async function ticker(){
   const out=[];
-  try{
-    const r=await fetch('https://api.coinbase.com/v2/prices/XRP-USD/spot');
-    const j=await r.json();
-    out.push(`<i>XRP <b>$${Number(j.data.amount).toFixed(2)}</b></i>`);
-  }catch(e){out.push('<i>XRP <em>unavailable</em></i>')}
+  for(const [pair,name,dp] of [['BTC-USD','Bitcoin',0],['XRP-USD','XRP',2]]){
+    try{
+      const r=await fetch('https://api.coinbase.com/v2/prices/'+pair+'/spot');
+      const j=await r.json();
+      out.push(`<i>${name} <b>$${Number(j.data.amount).toLocaleString('en-US',
+        {minimumFractionDigits:dp,maximumFractionDigits:dp})}</b></i>`);
+    }catch(e){out.push(`<i>${name} <em>unavailable</em></i>`)}
+  }
   const k=fkey();
   if(k){
     for(const [s,name] of SYMS){
