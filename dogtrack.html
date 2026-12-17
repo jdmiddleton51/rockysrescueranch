@@ -134,7 +134,7 @@
     </section>
 
     <section class="page" id="p-apps">
-      <h2>Open applications</h2>
+      <h2>Applications</h2>
       <div class="wrap" id="apps"></div>
     </section>
 
@@ -227,7 +227,7 @@ async function load() {
     db.from('v_dashboard').select('*').single(),
     db.from('v_active_dogs').select('*'),
     db.from('v_vetting_due').select('*'),
-    db.from('applications').select('*').eq('status','open').order('submitted_at',{ascending:false}),
+    db.from('applications').select('*').order('applicant_name'),
     db.from('v_fees_owed').select('*'),
     db.from('people').select('*').order('full_name'),
   ]);
@@ -261,7 +261,10 @@ async function load() {
   ]);
 
   table('#apps', apps.data, [
-    {h:'Date', k:'submitted_at'}, {h:'Applicant', k:'applicant_name'},
+    {h:'Applicant', k:'applicant_name'},
+    {h:'Status', f:r => r.status === 'open' ? '<span class="pill green">open</span>'
+      : r.status === 'not eligible' ? '<span class="pill red">not eligible</span>'
+      : `<span class="pill">${esc(r.status)}</span>`},
     {h:'Dog wanted', k:'dog_wanted'},
     {h:'Where', f:r => esc([r.city, r.state].filter(Boolean).join(', '))},
     {h:'Phone', k:'phone'}, {h:'Email', k:'email'}, {h:'Notes', k:'notes'},
