@@ -39,7 +39,11 @@ input:focus,select:focus{outline:1px solid var(--cy);border-color:var(--cy)}
       gap:clamp(18px,1.8vw,30px);align-items:start}
 .hero .leftcol{align-self:center}
 .hero .firstpanels{display:grid;gap:14px;align-content:start}
-.orb{aspect-ratio:1;max-width:min(260px,19vw);width:100%;margin:0 auto;position:relative}
+.orb{aspect-ratio:1;max-width:min(400px,24vw);width:100%;margin:0 auto;position:relative}
+.gkey{display:grid;gap:5px;margin-top:12px;font-size:12.5px;color:var(--dim)}
+.gkey div{display:flex;align-items:center;gap:8px;letter-spacing:.03em}
+.gkey i{width:14px;height:4px;border-radius:2px;flex:none}
+.gkey b{color:var(--ink);font-family:Rajdhani,sans-serif;font-size:15px;margin-left:auto}
 .orb svg{width:100%;height:100%;display:block}
 .spin{transform-origin:200px 200px;animation:r 40s linear infinite}
 .spin.b{animation-duration:26s;animation-direction:reverse}
@@ -105,9 +109,10 @@ ul.l li:last-child{border-bottom:0}
 .bar{height:5px;background:#0f2433;border-radius:3px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cy2),var(--cy))}
 /* weather + ticker */
-.wx{text-align:center;margin-top:-6px;color:var(--dim);font-size:13px;letter-spacing:.04em}
-.wx b{font-family:Rajdhani,sans-serif;font-size:26px;color:var(--cy);font-weight:600;display:block;line-height:1.1}
-.wx span.hl{color:var(--ink)}
+.wxin{margin-top:8px;color:var(--dim);font-size:12.5px;letter-spacing:.05em;line-height:1.35}
+.wxin b{font-family:Rajdhani,sans-serif;font-size:30px;color:var(--amb);font-weight:600;display:block;line-height:1}
+.wxin span{display:block;text-transform:uppercase;font-size:11.5px}
+.wxin em{font-style:normal;color:var(--ink)}
 .tick{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(8,18,28,.6);
       overflow:hidden;white-space:nowrap;position:relative}
 .tick .run{display:inline-block;padding:9px 0;animation:slide 48s linear infinite}
@@ -227,24 +232,30 @@ h2{font-size:27px}
         </defs>
         <circle cx="200" cy="200" r="198" fill="url(#g)"/>
         <g class="sweep"><path d="M200 200 L200 18 A182 182 0 0 1 291 42 Z" fill="url(#sw)" opacity=".5"/></g>
-        <g class="spin">
-          <circle cx="200" cy="200" r="182" fill="none" stroke="#2a9fc4" stroke-width="1.5" class="dash"/>
-          <path d="M200 18 A182 182 0 0 1 382 200" fill="none" stroke="#5fe1ff" stroke-width="3"/>
-        </g>
-        <g class="spin b"><circle cx="200" cy="200" r="156" fill="none" stroke="#5fe1ff" stroke-width="10"
-             stroke-dasharray="58 24" opacity=".5"/></g>
-        <g class="spin c">
-          <circle cx="200" cy="200" r="130" fill="none" stroke="#ffb547" stroke-width="2" stroke-dasharray="118 700"/>
-          <circle cx="200" cy="200" r="130" fill="none" stroke="#163246" stroke-width="1"/>
-        </g>
+        <!-- outer ring: how far through the day -->
+        <g class="spin"><circle cx="200" cy="200" r="190" fill="none" stroke="#12303f" stroke-width="1" class="dash"/></g>
+        <circle cx="200" cy="200" r="182" fill="none" stroke="#12303f" stroke-width="3"/>
+        <circle id="arcDay" cx="200" cy="200" r="182" fill="none" stroke="#5fe1ff" stroke-width="3"
+                stroke-linecap="round" transform="rotate(-90 200 200)" stroke-dasharray="0 1144"/>
+        <!-- thick ring: dogs available out of dogs in care -->
+        <circle cx="200" cy="200" r="156" fill="none" stroke="#0d2432" stroke-width="12"/>
+        <circle id="arcDogs" cx="200" cy="200" r="156" fill="none" stroke="#7cf2a5" stroke-width="12"
+                stroke-linecap="round" transform="rotate(-90 200 200)" stroke-dasharray="0 981" opacity=".85"/>
+        <!-- inner amber ring: how much of what you have billed is collected -->
+        <circle cx="200" cy="200" r="130" fill="none" stroke="#1c1708" stroke-width="6"/>
+        <circle id="arcMoney" cx="200" cy="200" r="130" fill="none" stroke="#ffb547" stroke-width="6"
+                stroke-linecap="round" transform="rotate(-90 200 200)" stroke-dasharray="0 817"/>
+        <!-- temperature mark: where today sits between its low and high -->
+        <circle id="wxDot" cx="200" cy="30" r="6" fill="#ffb547" opacity="0"/>
         <g class="pulse">
           <circle cx="200" cy="200" r="104" fill="#061826" stroke="#5fe1ff" stroke-width="2"/>
           <circle cx="200" cy="200" r="94" fill="none" stroke="#5fe1ff" stroke-opacity=".3" stroke-width="1"/>
         </g>
       </svg>
-      <div class="core"><div class="num" id="clock">--:--</div><small id="ampm"></small></div>
+      <div class="core"><div class="num" id="clock">--:--</div><small id="ampm"></small>
+        <div class="wxin" id="wxin"></div></div>
     </div>
-    <div class="wx" id="wx"></div>
+    <div class="gkey" id="gkey"></div>
     </div>
     <div>
       <h1 class="greet" id="greet">JDTrack</h1>
@@ -723,7 +734,7 @@ async function reload(){try{await load();render()}catch(e){}}
 
 function render(){
   readouts();
-  todayPanel();
+  todayPanel();gauges();
   $('#firstpanels').innerHTML=attentionPanel();
   $('#panels').innerHTML=[chasePanel(),upNextPanel(),packPanel(),contactPanel(),newAppsPanel(),buildPanel()].join('');
   renderJobs();renderInvoices();renderClients();renderDiary();
@@ -744,9 +755,37 @@ async function weather(){
     const j=await r.json();
     const now=Math.round(j.current.temperature_2m);
     const hi=Math.round(j.daily.temperature_2m_max[0]), lo=Math.round(j.daily.temperature_2m_min[0]);
-    $('#wx').innerHTML=`<b>${now}&deg;</b>${esc(WX_CODE[j.current.weather_code]||'')}
-      &middot; <span class="hl">H ${hi}&deg;</span> &middot; <span class="hl">L ${lo}&deg;</span><br>Dallas`;
-  }catch(e){$('#wx').textContent='Weather unavailable'}
+    $('#wxin').innerHTML=`<b>${now}&deg;</b><span>${esc(WX_CODE[j.current.weather_code]||'')}</span>
+      <em>${lo}&deg; / ${hi}&deg;</em>`;
+    // put a dot on the outer ring showing where right now sits between the low and high
+    const f=hi===lo?.5:Math.min(1,Math.max(0,(now-lo)/(hi-lo)));
+    const ang=(f*360-90)*Math.PI/180;
+    const dot=document.getElementById('wxDot');
+    dot.setAttribute('cx',(200+190*Math.cos(ang)).toFixed(1));
+    dot.setAttribute('cy',(200+190*Math.sin(ang)).toFixed(1));
+    dot.setAttribute('opacity','1');
+  }catch(e){$('#wxin').textContent='Weather unavailable'}
+}
+
+/* the three rings, each reading something real */
+function gauges(){
+  const h=D.hq||{};
+  const set=(id,frac,circ)=>{const el=document.getElementById(id);
+    if(el) el.setAttribute('stroke-dasharray',(Math.max(0,Math.min(1,frac))*circ).toFixed(1)+' '+circ)};
+  // outer: how far through the day
+  const d=new Date(), dayFrac=(d.getHours()*60+d.getMinutes())/1440;
+  set('arcDay',dayFrac,1143.5);
+  // middle: dogs ready to go, out of dogs in your care
+  const inCare=Number(h.in_care||0), avail=Number(h.available||0);
+  set('arcDogs',inCare?avail/inCare:0,980.2);
+  // inner: how much of what you have billed is actually collected
+  const billed=(D.allinv||[]).reduce((a,i)=>a+Number(i.amount||0),0);
+  const paidIn=(D.allinv||[]).reduce((a,i)=>a+Number(i.paid||0),0);
+  set('arcMoney',billed?paidIn/billed:0,816.8);
+  $('#gkey').innerHTML=`
+    <div><i style="background:#5fe1ff"></i>Day gone <b>${Math.round(dayFrac*100)}%</b></div>
+    <div><i style="background:#7cf2a5"></i>Ready to adopt <b>${avail} of ${inCare}</b></div>
+    <div><i style="background:#ffb547"></i>Collected <b>${billed?Math.round(paidIn/billed*100):0}%</b></div>`;
 }
 
 /* ---------- ticker ----------
@@ -790,7 +829,7 @@ $('#setkey').onclick=()=>{
 
 async function boot(){
   $('#login').style.display='none';$('#app').classList.add('on');
-  tick();setInterval(tick,15000);
+  tick();setInterval(()=>{tick();gauges()},15000);
   weather();setInterval(weather,900000);
   ticker();setInterval(ticker,300000);
   try{await load();render()}catch(e){$('#sync').textContent='Could not load '+e.message}
