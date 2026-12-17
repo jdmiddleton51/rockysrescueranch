@@ -210,7 +210,12 @@
     </section>
 
     <section class="page" id="p-apps">
-      <h2>Applications</h2>
+      <h2>Waiting on paperwork</h2>
+      <p style="font-size:.9rem;color:var(--blue);margin-bottom:.7rem">
+        Anyone we've started a file on who still owes us something. Click a name to see what's missing
+        and copy a message asking for it.</p>
+      <div class="wrap" id="chasing"></div>
+      <h2>All applications</h2>
       <div class="wrap" id="apps"></div>
     </section>
 
@@ -767,19 +772,74 @@ $('#sheet').addEventListener('click', e => {
 });
 
 // ---------- applicant / person file ----------
-let APPS = [], PEOPLE = [];
+let APPS = [], PEOPLE = [], SHEET_WHO = '';
+
+// what every applicant has to supply before they can be approved
+const REQUIRED = [
+  ['home_inside',  'Photos inside the home'],
+  ['home_outside', 'Photos outside the home'],
+  ['fence',        'Photos of the fence'],
+  ['residency',    'Proof of ownership, or landlord permission for a large dog if renting'],
+  ['vet_records',  "Vet records for the dogs they already have"],
+];
+const REQ_LABEL = Object.fromEntries(REQUIRED);
+
+function checklist(docs) {
+  const have = new Set((docs || []).map(d => d.doc_type));
+  const missing = REQUIRED.filter(([k]) => !have.has(k));
+  return `
+    <div style="margin-bottom:1rem">
+      ${REQUIRED.map(([k, label]) => `
+        <div style="display:flex;gap:.6rem;align-items:flex-start;padding:.3rem 0;font-size:.93rem">
+          <span style="color:${have.has(k) ? 'var(--green)' : 'var(--barn)'};font-weight:700;
+            width:1.1rem;flex-shrink:0">${have.has(k) ? '✓' : '✗'}</span>
+          <span style="${have.has(k) ? 'color:var(--blue)' : ''}">${label}</span>
+        </div>`).join('')}
+    </div>
+    ${missing.length ? `
+      <div style="background:#FBEFEE;border:1px solid #F0C9C5;border-radius:6px;padding:.8rem 1rem">
+        <div style="font-weight:700;color:var(--barn);margin-bottom:.4rem">
+          Still to ask for — ${missing.length} of 5</div>
+        <div style="font-size:.9rem">${missing.map(m => m[1]).join(' · ')}</div>
+        <button class="linkbtn" id="copyask" style="margin:.7rem 0 0;text-align:left">
+          Copy a message asking for them</button>
+      </div>`
+    : `<div style="background:#E3F0E0;border:1px solid #C3DCBF;border-radius:6px;padding:.7rem 1rem;
+         color:var(--green);font-weight:700">All five on file — ready for a home check.</div>`}`;
+}
+
+function askText(who, docs) {
+  const have = new Set((docs || []).map(d => d.doc_type));
+  const missing = REQUIRED.filter(([k]) => !have.has(k));
+  const first = String(who || '').split(' ')[0];
+  return `Hi ${first},\n\nThank you for your application with Rockys Rescue Ranch. ` +
+    `Before we can move forward, we still need a few things from you:\n\n` +
+    missing.map(m => '• ' + m[1]).join('\n') +
+    `\n\nYou can reply to this email with photos and documents attached. ` +
+    `Once we have these we'll set up a time to talk.\n\n` +
+    `Thank you,\nRockys Rescue Ranch Foundation\n(214) 699-7648\ninfo@rockysrescueranch.org`;
+}
 
 function fileBlock(kind, id, who) {
   return `
   <div class="panel" style="margin-top:1.4rem">
+    <h3>What we need from them</h3>
+    <div id="pcheck"><p class="empty">Loading…</p></div>
+  </div>
+  <div class="panel" style="margin-top:1.4rem">
     <h3>Files</h3>
-    <p style="font-size:.85rem;color:var(--blue);margin-bottom:.8rem">
-      Mortgage or lease, photos of the home and yard, their own vet records, the signed contract.</p>
     <div id="pdocs"><p class="empty">Loading…</p></div>
     <label for="pfile" style="margin-top:1rem">Add a file</label>
     <input id="pfile" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.webp">
-    <label for="ptitle">What is it?</label>
-    <input id="ptitle" type="text" placeholder="Proof of ownership, yard photos, vet reference…">
+    <label for="pkind">What is it?</label>
+    <select id="pkind" style="width:100%;padding:.6rem;border:1px solid var(--line);border-radius:5px;
+      font-family:inherit;font-size:1rem;margin-bottom:1rem">
+      ${REQUIRED.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}
+      <option value="contract">Signed adoption contract</option>
+      <option value="other">Something else</option>
+    </select>
+    <label for="ptitle">Short description (optional)</label>
+    <input id="ptitle" type="text" placeholder="Back yard, 6ft wood fence…">
     <button class="btn" id="pupload" data-kind="${kind}" data-id="${id}">Upload</button>
     <p class="msg" id="pmsg"></p>
   </div>
@@ -787,9 +847,15 @@ function fileBlock(kind, id, who) {
     <h3>Notes</h3>
     <div id="pnotes"><p class="empty">Loading…</p></div>
     <label for="pnote" style="margin-top:1rem">Add a note about ${esc(who)}</label>
-    <textarea id="pnote" rows="3" style="width:100%;padding:.6rem;border:1px solid var(--line);
-      border-radius:5px;font-family:inherit;font-size:1rem;margin-bottom:1rem"
-      placeholder="Phone call, home check, references, anything worth remembering…"></textarea>
+    <textarea id="pnote" rows="10" style="width:100%;padding:.8rem;border:1px solid var(--line);
+      border-radius:5px;font-family:inherit;font-size:1rem;line-height:1.5;margin-bottom:.6rem;
+      min-height:180px;resize:vertical"
+      placeholder="Write as much as you like. How the call went, what the home is like, who else lives there, how their own dogs are, anything that would matter to whoever picks this up next."></textarea>
+    <div style="display:flex;gap:.5rem;align-items:center;margin-bottom:1rem">
+      <button class="ico" id="pmic" title="Dictate" style="background:var(--cream);color:var(--wood);
+        border-radius:50%;width:38px;height:38px;font-size:1.05rem;flex-shrink:0">🎤</button>
+      <span style="font-size:.82rem;color:var(--blue)">Tap the mic and talk — it types for you.</span>
+    </div>
     <button class="btn" id="pnotesave" data-kind="${kind}" data-id="${id}">Save note</button>
     <p class="msg" id="pnotemsg"></p>
   </div>`;
@@ -805,6 +871,8 @@ async function loadFiles(kind, id) {
   box.innerHTML = (data && data.length)
     ? '<table><tbody>' + data.map(d => `
         <tr><td style="white-space:nowrap">${esc(String(d.created_at).slice(0,10))}</td>
+        <td>${REQ_LABEL[d.doc_type] ? `<span class="pill green">${esc(REQ_LABEL[d.doc_type])}</span>`
+             : d.doc_type ? `<span class="pill">${esc(d.doc_type)}</span>` : ''}</td>
         <td><a href="#" class="pdl" data-path="${raw(d.file_url)}">${esc(d.title || d.file_url)}</a></td>
         </tr>`).join('') + '</tbody></table>'
     : '<p class="empty">No files yet.</p>';
@@ -814,6 +882,17 @@ async function loadFiles(kind, id) {
     if (error) { alert('Could not open that file: ' + error.message); return; }
     window.open(sig.signedUrl, '_blank');
   }));
+
+  const chk = document.getElementById('pcheck');
+  if (chk) {
+    chk.innerHTML = checklist(data);
+    const btn = document.getElementById('copyask');
+    if (btn) btn.addEventListener('click', async () => {
+      const text = askText(SHEET_WHO, data);
+      try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied — paste it into an email'; }
+      catch { btn.textContent = 'Could not copy automatically'; }
+    });
+  }
 }
 
 async function loadNotes(kind, id) {
@@ -844,8 +923,7 @@ async function uploadPersonFile(kind, id) {
   }
   const row = { title: document.getElementById('ptitle').value.trim() || f.name,
                 file_url: path,
-                doc_type: f.type.includes('pdf') ? 'PDF'
-                  : f.type.startsWith('image') ? 'image' : 'document' };
+                doc_type: document.getElementById('pkind').value };
   row[col(kind)] = id;
   const { error } = await db.from('documents').insert(row);
   document.getElementById('pupload').disabled = false;
@@ -898,7 +976,7 @@ function openApplicant(id) {
       ${fileBlock('application', a.id, a.applicant_name)}
       <button id="closes">Close</button>
     </div>`;
-  openSheet('application', a.id);
+  openSheet('application', a.id, a.applicant_name);
 }
 
 function openPerson(id) {
@@ -921,15 +999,42 @@ function openPerson(id) {
       ${fileBlock('person', p.id, p.full_name)}
       <button id="closes">Close</button>
     </div>`;
-  openSheet('person', p.id);
+  openSheet('person', p.id, p.full_name);
 }
 
-function openSheet(kind, id) {
+function openSheet(kind, id, who) {
+  SHEET_WHO = who || '';
   $('#sheet').classList.add('on');
   $('#sheet').scrollTop = 0;
   $('#closes').addEventListener('click', () => $('#sheet').classList.remove('on'));
   document.getElementById('pupload').addEventListener('click', () => uploadPersonFile(kind, id));
   document.getElementById('pnotesave').addEventListener('click', () => savePersonNote(kind, id));
+
+  const pm = document.getElementById('pmic');
+  if (!SR) { pm.style.display = 'none'; }
+  else {
+    let r = null;
+    pm.addEventListener('click', () => {
+      if (r) { r.stop(); return; }
+      r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.continuous = true;
+      const box = document.getElementById('pnote');
+      const base = box.value ? box.value.trim() + ' ' : '';
+      let settled = '';
+      r.onresult = ev => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const t = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) settled += t + ' '; else interim += t;
+        }
+        box.value = base + settled + interim;
+        box.scrollTop = box.scrollHeight;
+      };
+      r.onend = () => { r = null; pm.style.background = 'var(--cream)'; pm.style.color = 'var(--wood)'; };
+      r.onerror = () => { r = null; pm.style.background = 'var(--cream)'; pm.style.color = 'var(--wood)'; };
+      r.start();
+      pm.style.background = 'var(--barn)'; pm.style.color = '#fff';
+    });
+  }
   loadFiles(kind, id);
   loadNotes(kind, id);
 }
@@ -1073,6 +1178,24 @@ async function load() {
     {h:'Phone', k:'phone'}, {h:'Email', k:'email'},
     {h:'Where', f:r => esc([r.city, r.state].filter(Boolean).join(', '))},
     {h:'Notes', f:r => esc(r.do_not_adopt ? (r.dna_reason || r.notes) : r.notes)},
+  ]);
+
+  // who still owes us paperwork
+  const { data: alldocs } = await db.from('documents').select('application_id,doc_type')
+                                    .not('application_id', 'is', null);
+  const byApp = {};
+  (alldocs || []).forEach(d => {
+    (byApp[d.application_id] = byApp[d.application_id] || new Set()).add(d.doc_type); });
+  const started = A.filter(a => byApp[a.id] && a.status !== 'not eligible' && a.status !== 'closed')
+    .map(a => ({ ...a, missing: REQUIRED.filter(([k]) => !byApp[a.id].has(k)) }))
+    .filter(a => a.missing.length)
+    .sort((x, y) => x.missing.length - y.missing.length);
+
+  table('#chasing', started, [
+    {h:'Applicant', f:r => `<a href="#" class="opena" data-id="${r.id}"><b>${esc(r.applicant_name)}</b></a>`},
+    {h:'Have', f:r => `${5 - r.missing.length} of 5`},
+    {h:'Still needed', f:r => r.missing.map(m => `<span class="pill red">${esc(m[1])}</span>`).join(' ')},
+    {h:'Phone', k:'phone'}, {h:'Email', k:'email'},
   ]);
 
   document.querySelectorAll('.opena').forEach(a => a.addEventListener('click', e => {
