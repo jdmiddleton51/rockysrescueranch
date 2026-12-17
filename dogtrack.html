@@ -772,24 +772,48 @@ $('#sheet').addEventListener('click', e => {
 });
 
 // ---------- applicant / person file ----------
-let APPS = [], PEOPLE = [], SHEET_WHO = '';
+let APPS = [], PEOPLE = [], SHEET_WHO = '', SHEET_APP = null;
 
-// what every applicant has to supply before they can be approved
-const REQUIRED = [
+// what an applicant has to supply. Some of it depends on their own answers.
+const ALL_ITEMS = [
   ['home_inside',  'Photos inside the home'],
   ['home_outside', 'Photos outside the home'],
   ['fence',        'Photos of the fence'],
-  ['residency',    'Proof of ownership, or landlord permission for a large dog if renting'],
-  ['vet_records',  "Vet records for the dogs they already have"],
+  ['residency',    'Proof of ownership or a mortgage statement'],
+  ['landlord',     'Written landlord permission for a large dog'],
+  ['vet_records',  'Vet records for the dogs they already have'],
 ];
-const REQ_LABEL = Object.fromEntries(REQUIRED);
+const REQ_LABEL = Object.fromEntries(ALL_ITEMS);
+const REQUIRED = ALL_ITEMS;   // used by the uploader's dropdown
 
-function checklist(docs) {
+// Work out what THIS applicant owes us, from what they put on the Jotform.
+function requiredFor(a) {
+  const need = [['home_inside'], ['home_outside'], ['fence']].map(([k]) => [k, REQ_LABEL[k]]);
+  if (a && a.housing === 'rents') need.push(['landlord', REQ_LABEL.landlord]);
+  else if (a && (a.housing === 'owns' || a.housing === 'lives with family'))
+    need.push(['residency', REQ_LABEL.residency]);
+  else need.push(['residency', 'Proof of ownership, or landlord permission if they rent']);
+  if (!a || a.has_other_dogs !== false) need.push(['vet_records', REQ_LABEL.vet_records]);
+  return need;
+}
+
+function checklist(docs, who, a) {
+  const REQ = requiredFor(a);
   const have = new Set((docs || []).map(d => d.doc_type));
-  const missing = REQUIRED.filter(([k]) => !have.has(k));
+  // either proof counts for the residency line when we don't know which they are
+  if (have.has('landlord')) have.add('residency');
+  if (have.has('residency') && a && a.housing === 'rents') have.add('landlord');
+  const missing = REQ.filter(([k]) => !have.has(k));
+  const why = a ? [
+    a.housing ? 'they ' + a.housing : 'housing not known from their application',
+    a.has_other_dogs === true ? 'they have other dogs'
+      : a.has_other_dogs === false ? 'no other pets' : 'other pets not known',
+  ].join(' · ') : '';
   return `
+    ${why ? `<p style="font-size:.82rem;color:var(--blue);margin-bottom:.6rem">
+      Tailored to their application — ${esc(why)}.</p>` : ''}
     <div style="margin-bottom:1rem">
-      ${REQUIRED.map(([k, label]) => `
+      ${REQ.map(([k, label]) => `
         <div style="display:flex;gap:.6rem;align-items:flex-start;padding:.3rem 0;font-size:.93rem">
           <span style="color:${have.has(k) ? 'var(--green)' : 'var(--barn)'};font-weight:700;
             width:1.1rem;flex-shrink:0">${have.has(k) ? '✓' : '✗'}</span>
@@ -799,18 +823,19 @@ function checklist(docs) {
     ${missing.length ? `
       <div style="background:#FBEFEE;border:1px solid #F0C9C5;border-radius:6px;padding:.8rem 1rem">
         <div style="font-weight:700;color:var(--barn);margin-bottom:.4rem">
-          Still to ask for — ${missing.length} of 5</div>
+          Still to ask for — ${missing.length} of ${REQ.length}</div>
         <div style="font-size:.9rem">${missing.map(m => m[1]).join(' · ')}</div>
         <button class="linkbtn" id="copyask" style="margin:.7rem 0 0;text-align:left">
           Copy a message asking for them</button>
       </div>`
     : `<div style="background:#E3F0E0;border:1px solid #C3DCBF;border-radius:6px;padding:.7rem 1rem;
-         color:var(--green);font-weight:700">All five on file — ready for a home check.</div>`}`;
+         color:var(--green);font-weight:700">Everything on file — ready for a home check.</div>`}`;
 }
 
-function askText(who, docs) {
+function askText(who, docs, a) {
   const have = new Set((docs || []).map(d => d.doc_type));
-  const missing = REQUIRED.filter(([k]) => !have.has(k));
+  if (have.has('landlord')) have.add('residency');
+  const missing = requiredFor(a).filter(([k]) => !have.has(k));
   const first = String(who || '').split(' ')[0];
   return `Hi ${first},\n\nThank you for your application with Rockys Rescue Ranch. ` +
     `Before we can move forward, we still need a few things from you:\n\n` +
@@ -885,10 +910,10 @@ async function loadFiles(kind, id) {
 
   const chk = document.getElementById('pcheck');
   if (chk) {
-    chk.innerHTML = checklist(data);
+    chk.innerHTML = checklist(data, SHEET_WHO, SHEET_APP);
     const btn = document.getElementById('copyask');
     if (btn) btn.addEventListener('click', async () => {
-      const text = askText(SHEET_WHO, data);
+      const text = askText(SHEET_WHO, data, SHEET_APP);
       try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied — paste it into an email'; }
       catch { btn.textContent = 'Could not copy automatically'; }
     });
@@ -966,6 +991,8 @@ function openApplicant(id) {
         ${row('Phone', a.phone)}
         ${row('Email', a.email)}
         ${row('Dog wanted', a.dog_wanted)}
+        ${row('Housing', a.housing)}
+        ${row('Other dogs', a.has_other_dogs === null ? null : (a.has_other_dogs ? 'yes' : 'no'))}
         ${row('Fenced yard', a.fenced_yard === null ? null : (a.fenced_yard ? 'yes' : 'no'))}
         ${row('Other pets', a.other_pets)}
         ${row('Children', a.children)}
@@ -976,7 +1003,7 @@ function openApplicant(id) {
       ${fileBlock('application', a.id, a.applicant_name)}
       <button id="closes">Close</button>
     </div>`;
-  openSheet('application', a.id, a.applicant_name);
+  openSheet('application', a.id, a.applicant_name, a);
 }
 
 function openPerson(id) {
@@ -1002,8 +1029,8 @@ function openPerson(id) {
   openSheet('person', p.id, p.full_name);
 }
 
-function openSheet(kind, id, who) {
-  SHEET_WHO = who || '';
+function openSheet(kind, id, who, app) {
+  SHEET_WHO = who || ''; SHEET_APP = app || null;
   $('#sheet').classList.add('on');
   $('#sheet').scrollTop = 0;
   $('#closes').addEventListener('click', () => $('#sheet').classList.remove('on'));
@@ -1187,13 +1214,14 @@ async function load() {
   (alldocs || []).forEach(d => {
     (byApp[d.application_id] = byApp[d.application_id] || new Set()).add(d.doc_type); });
   const started = A.filter(a => byApp[a.id] && a.status !== 'not eligible' && a.status !== 'closed')
-    .map(a => ({ ...a, missing: REQUIRED.filter(([k]) => !byApp[a.id].has(k)) }))
+    .map(a => { const h = new Set(byApp[a.id]); if (h.has('landlord')) h.add('residency');
+        return { ...a, missing: requiredFor(a).filter(([k]) => !h.has(k)) }; })
     .filter(a => a.missing.length)
     .sort((x, y) => x.missing.length - y.missing.length);
 
   table('#chasing', started, [
     {h:'Applicant', f:r => `<a href="#" class="opena" data-id="${r.id}"><b>${esc(r.applicant_name)}</b></a>`},
-    {h:'Have', f:r => `${5 - r.missing.length} of 5`},
+    {h:'Have', f:r => `${requiredFor(r).length - r.missing.length} of ${requiredFor(r).length}`},
     {h:'Still needed', f:r => r.missing.map(m => `<span class="pill red">${esc(m[1])}</span>`).join(' ')},
     {h:'Phone', k:'phone'}, {h:'Email', k:'email'},
   ]);
