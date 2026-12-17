@@ -2,553 +2,736 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>JDTrack — JD Build</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>JDTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-  :root{--steel:#2B3A42;--amber:#C87F2A;--rust:#A8322C;--cream:#F4F1EA;--slate:#2E2D32;
-        --blue:#5A5862;--light:#F8F7F4;--line:#E0DDD6;--green:#3C7A4B;--ink:#1D262B}
-  body{font-family:'Source Sans 3',sans-serif;background:var(--light);color:var(--slate);line-height:1.5}
-  a{color:var(--amber)}
+:root{color-scheme:dark;--bg:#04080e;--panel:#08121c;--line:#163246;--cy:#5fe1ff;--cy2:#2a9fc4;
+      --amb:#ffb547;--red:#ff7b7b;--grn:#7cf2a5;--ink:#e6f4fb;--dim:#8fb2c4}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:radial-gradient(ellipse at 28% -10%,#0b2233 0%,var(--bg) 62%) fixed,var(--bg);
+     color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num,.tab,.ro b,.when b{font-family:Rajdhani,Inter,sans-serif}
+a{color:var(--cy);text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 
-  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:var(--steel)}
-  .card{background:#fff;border-radius:10px;padding:2.5rem;width:100%;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
-  .card h1{font-family:'Playfair Display',serif;font-size:1.9rem;text-align:center;letter-spacing:.02em}
-  .card .sub{text-align:center;color:var(--blue);font-size:.9rem;margin-bottom:1.5rem}
-  label{display:block;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin-bottom:.3rem}
-  input,select,textarea{width:100%;padding:.65rem .8rem;border:1px solid var(--line);border-radius:5px;font-size:1rem;font-family:inherit;background:#fff;color:var(--slate)}
-  input,select{margin-bottom:.9rem}
-  textarea{min-height:80px;resize:vertical}
-  input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);border-color:transparent}
-  button{font-family:inherit;cursor:pointer;border:none}
-  .btn{background:var(--amber);color:#fff;padding:.7rem 1.4rem;border-radius:5px;font-size:1rem;font-weight:600}
-  .btn.wide{width:100%}
-  .btn.ghost{background:none;color:var(--amber);border:1px solid var(--amber)}
-  .btn:disabled{opacity:.6;cursor:wait}
-  .msg{font-size:.9rem;margin-top:.9rem;text-align:center;min-height:1.2em}
-  .msg.err{color:var(--rust)} .msg.ok{color:var(--green)}
+/* sign in */
+#login{min-height:100vh;display:grid;place-items:center;padding:2rem}
+#login form{width:100%;max-width:380px;border:1px solid var(--line);background:rgba(8,18,28,.8);
+            border-radius:8px;padding:2.2rem 2rem;backdrop-filter:blur(6px)}
+#login h1{font-size:2rem;font-weight:700;letter-spacing:.06em;text-align:center;color:var(--cy)}
+#login p.s{text-align:center;color:var(--dim);font-size:.85rem;margin-bottom:1.6rem;letter-spacing:.14em;text-transform:uppercase}
+label{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 .3rem}
+input,select{width:100%;background:#030a11;color:var(--ink);border:1px solid var(--line);border-radius:4px;
+             font:16px Inter,sans-serif;padding:.6rem .7rem;margin-bottom:1rem}
+input:focus,select:focus{outline:1px solid var(--cy);border-color:var(--cy)}
+.go{border:1px solid var(--cy2);color:var(--cy);border-radius:4px;padding:.65rem 1.2rem;font-weight:600;width:100%}
+.go:hover{background:#0c2a3a}
+.err{color:var(--red);font-size:.88rem;text-align:center;min-height:1.3em;margin-top:.7rem}
 
-  #app{display:none}
-  #app.on{display:block}
-  header{background:var(--steel);color:var(--cream);padding:.9rem 2.2rem;display:flex;align-items:center;
-         justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:20}
-  header strong{font-family:'Playfair Display',serif;font-size:1.3rem;color:#fff;letter-spacing:.02em}
-  header .who{font-size:.85rem;opacity:.8}
-  header button{background:rgba(244,241,234,.15);color:var(--cream);padding:.4rem .9rem;border-radius:4px;font-size:.85rem}
-  nav.tabs{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:.25rem;padding:0 1rem;
-           overflow-x:auto;position:sticky;top:58px;z-index:15}
-  nav.tabs button{background:none;padding:1rem 1.3rem;font-size:1rem;font-weight:600;color:var(--blue);
-                  border-bottom:3px solid transparent;white-space:nowrap}
-  nav.tabs button.on{color:var(--amber);border-bottom-color:var(--amber)}
-  main{padding:1.8rem 2.2rem;max-width:1500px;margin:0 auto}
-  section.page{display:none} section.page.on{display:block}
+#app{display:none}
+#app.on{display:block}
+.band{padding:clamp(18px,2.6vw,34px) max(4vw,16px);max-width:1680px;margin:0 auto}
 
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.8rem}
-  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.2rem 1.3rem}
-  .stat .n{font-family:'Playfair Display',serif;font-size:2.3rem;font-weight:900;line-height:1}
-  .stat .l{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:var(--blue);margin-top:.35rem}
-  .stat.hero{background:var(--steel);border-color:var(--steel)} .stat.hero .n{color:#fff} .stat.hero .l{color:rgba(244,241,234,.75)}
-  .stat.alert .n{color:var(--rust)} .stat.good .n{color:var(--green)}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,34%) minmax(0,66%);gap:clamp(18px,3.5vw,48px);align-items:center}
+.orb{aspect-ratio:1;max-width:380px;width:100%;margin:0 auto;position:relative}
+.orb svg{width:100%;height:100%;display:block}
+.spin{transform-origin:200px 200px;animation:r 40s linear infinite}
+.spin.b{animation-duration:26s;animation-direction:reverse}
+.spin.c{animation-duration:11s}
+.sweep{transform-origin:200px 200px;animation:r 6s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.pulse{animation:p 3.4s ease-in-out infinite;transform-origin:200px 200px}
+@keyframes p{50%{opacity:.6;transform:scale(.97)}}
+.dash{stroke-dasharray:4 10;animation:march 14s linear infinite}
+@keyframes march{to{stroke-dashoffset:-140}}
+@media(prefers-reduced-motion:reduce){.spin,.pulse,.sweep,.dash{animation:none}}
+.core{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.core .num{font-size:clamp(30px,5vw,48px);font-weight:600;color:var(--cy);line-height:1}
+.core small{color:var(--dim);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+h1.greet{font-size:clamp(28px,3.8vw,44px);line-height:1.05;font-weight:700;margin-bottom:2px}
+p.sub{color:var(--dim);margin-bottom:18px;font-size:.95rem}
+.ros{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px}
+.ro{border:1px solid var(--line);border-left:2px solid var(--cy);background:rgba(8,18,28,.75);
+    padding:9px 13px;border-radius:4px}
+.ro.hot{border-left-color:var(--amb)} .ro.bad{border-left-color:var(--red)}
+.ro b{display:block;font-size:27px;line-height:1.15;font-weight:600;color:var(--cy)}
+.ro.hot b{color:var(--amb)} .ro.bad b{color:var(--red)}
+.ro b.t{font-family:Inter,sans-serif;font-size:16px;font-weight:500;color:var(--ink);line-height:1.3}
+.ro span{font-size:12px;color:var(--dim);letter-spacing:.04em}
 
-  .panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.3rem 1.5rem;margin-bottom:1.4rem}
-  .panel h2{font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:.9rem;display:flex;
-            justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap}
-  .panel h2 span.sm{font-family:'Source Sans 3',sans-serif;font-size:.8rem;font-weight:400;color:var(--blue)}
-
-  table{width:100%;border-collapse:collapse;font-size:.94rem}
-  th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;color:var(--blue);
-     padding:.5rem .6rem;border-bottom:1px solid var(--line);white-space:nowrap}
-  td{padding:.6rem;border-bottom:1px solid var(--line);vertical-align:top}
-  tr:last-child td{border-bottom:none}
-  tr.click{cursor:pointer} tr.click:hover{background:var(--cream)}
-  td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .empty{color:var(--blue);padding:1rem 0;font-size:.95rem}
-
-  .pill{display:inline-block;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
-        padding:.18rem .55rem;border-radius:20px;border:1px solid currentColor;white-space:nowrap}
-  .p-active{color:var(--green)} .p-open{color:var(--amber)} .p-overdue{color:var(--rust)}
-  .p-done,.p-paid{color:var(--blue)} .p-rescue{color:#3C6E7A} .p-build{color:var(--amber)} .p-personal{color:#6B5B8A}
-
-  .appt{display:flex;gap:.9rem;align-items:flex-start;padding:.7rem 0;border-bottom:1px solid var(--line)}
-  .appt:last-child{border-bottom:none}
-  .appt .when{min-width:7.5rem;font-weight:600}
-  .appt .when small{display:block;font-weight:400;color:var(--blue);font-size:.8rem}
-  .appt .what{flex:1}
-  .appt .what small{display:block;color:var(--blue);font-size:.85rem}
-  .appt.past .when{color:var(--rust)}
-
-  .row{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
-  details.add{margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem}
-  details.add summary{cursor:pointer;font-weight:600;color:var(--amber);font-size:.92rem}
-  details.add .row{margin-top:.9rem}
-  .x{background:none;color:#9aa5ab;font-size:1.1rem;padding:0 .3rem}
-  .x:hover{color:var(--rust)}
-
-  #sheet{position:fixed;inset:0;background:rgba(29,38,43,.55);display:none;z-index:40;padding:2rem 1rem;overflow:auto}
-  #sheet.on{display:block}
-  #sheet .inner{background:#fff;max-width:760px;margin:0 auto;border-radius:10px;padding:1.6rem 1.8rem}
-  #sheet h2{font-family:'Playfair Display',serif;font-size:1.6rem;margin-bottom:.2rem}
-  #sheet .close{float:right;background:none;font-size:1.6rem;color:var(--blue);line-height:1}
-
-  @media(max-width:900px){
-    header{padding:.8rem 1rem} main{padding:1.2rem 1rem}
-    nav.tabs{top:56px} .appt{flex-direction:column;gap:.2rem} .appt .when{min-width:0}
-    table.wide thead{display:none}
-    table.wide tr{display:block;border-bottom:1px solid var(--line);padding:.6rem 0}
-    table.wide td{display:block;border:none;padding:.15rem 0}
-    table.wide td.num{text-align:left}
-  }
+/* panels */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.mod{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:17px 19px;position:relative}
+.mod::before{content:"";position:absolute;top:-1px;left:16px;width:58px;height:2px;background:var(--cy)}
+.mod.warn::before{background:var(--amb)}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+h2{font-size:24px;font-weight:600;letter-spacing:.015em}
+.mh small{color:var(--dim);font-size:12.5px}
+ul.l{list-style:none}
+ul.l li{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-bottom:1px solid #0f2433}
+ul.l li:last-child{border-bottom:0}
+.grow{flex:1}
+.meta{color:var(--dim);font-size:13px}
+.empty{color:var(--dim);padding:12px 0;font-size:14.5px}
+.pill{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;
+      padding:1px 7px;border-radius:10px;border:1px solid currentColor;white-space:nowrap}
+.s-available{color:var(--grn)} .s-in_care,.s-foster{color:var(--cy)} .s-medical{color:var(--red)}
+.s-pending{color:var(--amb)} .s-adopted{color:var(--dim)}
+.s-rescue{color:#6fd3e8} .s-build{color:var(--amb)} .s-personal{color:#b8a3e0}
+.thumb{width:52px;height:52px;border-radius:5px;object-fit:cover;background:#0f2433;flex:none}
+.when{min-width:6.6rem;flex:none}
+.when b{display:block;font-size:17px;color:var(--amb);font-weight:600}
+.when small{color:var(--dim);font-size:12.5px}
+.tag{font-size:11.5px;color:var(--amb);border:1px solid #3a2e14;background:#17120a;
+     padding:1px 7px;border-radius:3px;display:inline-block;margin:2px 4px 0 0}
+.who-links a{font-size:13px;margin-right:.7rem;border-bottom:1px solid #1d4557}
+.statusline{color:var(--dim);font-size:12.5px;text-align:right;padding:4px 0 22px;letter-spacing:.05em}
+.bar{height:5px;background:#0f2433;border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cy2),var(--cy))}
+/* weather + ticker */
+.wx{text-align:center;margin-top:-6px;color:var(--dim);font-size:13px;letter-spacing:.04em}
+.wx b{font-family:Rajdhani,sans-serif;font-size:26px;color:var(--cy);font-weight:600;display:block;line-height:1.1}
+.wx span.hl{color:var(--ink)}
+.tick{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(8,18,28,.6);
+      overflow:hidden;white-space:nowrap;position:relative}
+.tick .run{display:inline-block;padding:9px 0;animation:slide 48s linear infinite}
+.tick:hover .run{animation-play-state:paused}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.tick .run{animation:none}}
+.tick i{font-style:normal;padding:0 1.6rem;font-size:14px;letter-spacing:.04em}
+.tick i b{font-family:Rajdhani,sans-serif;font-size:17px;font-weight:600;color:var(--ink);margin:0 .35rem}
+.tick i.up b{color:var(--grn)} .tick i.dn b{color:var(--red)}
+.tick i em{font-style:normal;color:var(--dim);font-size:12.5px}
+.tick i.news{color:var(--amb)}
+.alertbar{background:#17120a;border:1px solid #3a2e14;border-left:3px solid var(--amb);border-radius:4px;
+          padding:10px 14px;margin:0 0 16px;font-size:14.5px}
+.alertbar b{color:var(--amb);letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;display:block}
+/* tabs + tables */
+nav.tabs{display:flex;gap:2px;padding:0 max(4vw,16px);max-width:1680px;margin:0 auto;
+         border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{padding:13px 18px;font-size:16px;font-weight:600;color:var(--dim);
+                border-bottom:2px solid transparent;white-space:nowrap;font-family:Rajdhani,Inter,sans-serif;
+                letter-spacing:.04em}
+nav.tabs button.on{color:var(--cy);border-bottom-color:var(--cy)}
+nav.tabs button:hover{color:var(--ink)}
+.page{display:none} .page.on{display:block}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);
+   padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 9px;border-bottom:1px solid #0f2433;vertical-align:top}
+tr.click{cursor:pointer} tr.click:hover{background:#0b1b28}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));align-items:end;margin-top:12px}
+.row input,.row select{margin-bottom:0}
+details.add{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+details.add summary{cursor:pointer;color:var(--cy);font-size:14.5px;font-weight:600}
+.x{color:#4d6c7d;font-size:19px;padding:0 5px}.x:hover{color:var(--red)}
+.ghost{border:1px solid var(--cy2);color:var(--cy);border-radius:4px;padding:5px 11px;font-size:13px}
+.ghost:hover{background:#0c2a3a}
+textarea{width:100%;min-height:80px;background:#030a11;color:var(--ink);border:1px solid var(--line);
+         border-radius:4px;font:15px Inter,sans-serif;padding:.6rem .7rem;resize:vertical}
+#sheet{position:fixed;inset:0;background:rgba(2,6,10,.75);display:none;z-index:40;padding:2rem 1rem;overflow:auto}
+#sheet.on{display:block}
+#sheet .inner{background:var(--panel);border:1px solid var(--line);max-width:740px;margin:0 auto;
+              border-radius:8px;padding:1.6rem 1.8rem}
+#sheet h2{margin-bottom:.2rem}
+#sheet .close{float:right;font-size:1.7rem;color:var(--dim);line-height:1}
+/* ask claude */
+#fab{position:fixed;right:20px;bottom:20px;z-index:50;width:62px;height:62px;border-radius:50%;
+     background:#061826;border:2px solid var(--cy);color:var(--cy);font-family:Rajdhani,sans-serif;
+     font-weight:700;letter-spacing:.06em;font-size:15px;box-shadow:0 0 22px rgba(95,225,255,.3)}
+#fab:hover{background:#0c2a3a}
+#chat{position:fixed;right:20px;bottom:94px;z-index:50;width:min(380px,calc(100vw - 40px));
+      max-height:min(560px,calc(100vh - 130px));display:none;flex-direction:column;
+      background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;
+      box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#chat.on{display:flex}
+#chat .ch{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;
+          border-bottom:1px solid var(--line);font-family:Rajdhani,sans-serif;letter-spacing:.05em}
+#chat .ch button{font-size:1.4rem;color:var(--dim)}
+#log{flex:1;overflow:auto;padding:12px 14px;font-size:14.5px;min-height:120px}
+#log p{margin-bottom:10px;white-space:pre-wrap}
+#log p.me{color:var(--cy)}
+#log p.sys{color:var(--dim);font-size:13px}
+#cf{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+#cf input{margin:0;flex:1}
+#mic.rec{background:#2a1010;border-color:var(--red);color:var(--red)}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}.orb{max-width:230px}
+  h1.greet,p.sub{text-align:center}.grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 
 <div id="login">
-  <form class="card" id="loginForm">
-    <h1>JDTrack</h1>
-    <p class="sub">JD Build &middot; JDM Builders LLC</p>
-    <label for="em">Email</label>
-    <input type="email" id="em" autocomplete="username" required>
-    <label for="pw">Password</label>
-    <input type="password" id="pw" autocomplete="current-password" required>
-    <button class="btn wide" id="go" type="submit">Sign in</button>
-    <p class="msg" id="lmsg"></p>
+  <form id="lf">
+    <h1>JDTRACK</h1>
+    <p class="s">Rockys Rescue Ranch &middot; JD Build</p>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+    <button class="go" id="gb" type="submit">Connect</button>
+    <p class="err" id="le"></p>
   </form>
 </div>
 
 <div id="app">
-  <header>
-    <strong>JDTrack</strong>
-    <div style="display:flex;align-items:center;gap:1rem">
-      <span class="who" id="who"></span>
-      <button id="out">Sign out</button>
+  <div class="band hero">
+    <div class="orb" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <radialGradient id="g" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#5fe1ff" stop-opacity=".34"/>
+            <stop offset=".55" stop-color="#5fe1ff" stop-opacity=".06"/>
+            <stop offset="1" stop-color="#5fe1ff" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="sw" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#5fe1ff" stop-opacity="0"/>
+            <stop offset="1" stop-color="#5fe1ff" stop-opacity=".45"/>
+          </linearGradient>
+        </defs>
+        <circle cx="200" cy="200" r="198" fill="url(#g)"/>
+        <g class="sweep"><path d="M200 200 L200 18 A182 182 0 0 1 291 42 Z" fill="url(#sw)" opacity=".5"/></g>
+        <g class="spin">
+          <circle cx="200" cy="200" r="182" fill="none" stroke="#2a9fc4" stroke-width="1.5" class="dash"/>
+          <path d="M200 18 A182 182 0 0 1 382 200" fill="none" stroke="#5fe1ff" stroke-width="3"/>
+        </g>
+        <g class="spin b"><circle cx="200" cy="200" r="156" fill="none" stroke="#5fe1ff" stroke-width="10"
+             stroke-dasharray="58 24" opacity=".5"/></g>
+        <g class="spin c">
+          <circle cx="200" cy="200" r="130" fill="none" stroke="#ffb547" stroke-width="2" stroke-dasharray="118 700"/>
+          <circle cx="200" cy="200" r="130" fill="none" stroke="#163246" stroke-width="1"/>
+        </g>
+        <g class="pulse">
+          <circle cx="200" cy="200" r="104" fill="#061826" stroke="#5fe1ff" stroke-width="2"/>
+          <circle cx="200" cy="200" r="94" fill="none" stroke="#5fe1ff" stroke-opacity=".3" stroke-width="1"/>
+        </g>
+      </svg>
+      <div class="core"><div class="num" id="clock">--:--</div><small id="ampm"></small></div>
     </div>
-  </header>
-  <nav class="tabs">
-    <button data-tab="today" class="on">Today</button>
+    <div class="wx" id="wx"></div>
+    <div>
+      <h1 class="greet" id="greet">Ranch HQ</h1>
+      <p class="sub" id="date"></p>
+      <div class="ros" id="ros"></div>
+    </div>
+  </div>
+
+  <div class="tick"><div class="run" id="tick"></div></div>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="board" class="on">Board</button>
     <button data-tab="jobs">Jobs</button>
     <button data-tab="invoices">Invoices</button>
     <button data-tab="clients">Clients</button>
+    <button data-tab="diary">Diary</button>
   </nav>
-  <main>
-    <section class="page on" id="p-today"></section>
-    <section class="page" id="p-jobs"></section>
-    <section class="page" id="p-invoices"></section>
-    <section class="page" id="p-clients"></section>
-  </main>
+
+  <div class="band page on" id="t-board"><div class="grid" id="panels"></div></div>
+  <div class="band page" id="t-jobs"></div>
+  <div class="band page" id="t-invoices"></div>
+  <div class="band page" id="t-clients"></div>
+  <div class="band page" id="t-diary"></div>
+  <div class="band statusline" id="sync">—</div>
 </div>
 
 <div id="sheet"><div class="inner" id="sheetBody"></div></div>
 
+<button id="fab" title="Ask Claude">ASK</button>
+<div id="chat">
+  <div class="ch"><strong>Ask Claude</strong><button id="chx">&times;</button></div>
+  <div id="log"></div>
+  <form id="cf"><input id="said" placeholder="Ask about the dogs, a job, an invoice…" autocomplete="off">
+    <button class="ghost" id="mic" type="button" title="Dictate">&#127908;</button>
+    <button class="ghost" type="submit">Send</button></form>
+</div>
+
 <script>
-const URL_ = 'https://ttuascspqspmjaeeoxwz.supabase.co';
-const KEY  = 'sb_publishable_e7lZXGa-9bKlL03tXUXR2A_AhJ3dPOw';
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = n => '$' + Number(n || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-const money0 = n => '$' + Math.round(Number(n || 0)).toLocaleString('en-US');
+const U='https://ttuascspqspmjaeeoxwz.supabase.co';
+const K='sb_publishable_e7lZXGa-9bKlL03tXUXR2A_AhJ3dPOw';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m0=n=>'$'+Math.round(Number(n||0)).toLocaleString('en-US');
+let TOK=null,EMAIL=null;
+const D={};
 
-let TOK = null, EMAIL = null;
-const D = {appts:[], jobs:[], invoices:[], clients:[], stats:{}};
+const LABEL={home_inside:'photos inside the home',home_outside:'photos outside the home',fence:'photos of the fence',
+  residency:'proof they own the home',landlord:'landlord permission for a big dog',vet_records:'vet records for their dogs'};
 
-/* ---------- auth ---------- */
-async function auth(path, body) {
-  const r = await fetch(URL_ + '/auth/v1/' + path, {
-    method: 'POST',
-    headers: {apikey: KEY, 'Content-Type': 'application/json'},
-    body: JSON.stringify(body)
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error_description || j.msg || j.message || 'Sign-in failed');
+async function authreq(p,b){
+  const r=await fetch(U+'/auth/v1/'+p,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error_description||j.msg||j.message||'Sign-in failed');
   return j;
 }
-function keep(j) {
-  TOK = j.access_token;
-  EMAIL = (j.user && j.user.email) || EMAIL;
-  try {
-    localStorage.setItem('jdt_rt', j.refresh_token);
-    localStorage.setItem('jdt_em', EMAIL || '');
-  } catch (e) {}
-}
-async function api(path) {
-  const r = await fetch(URL_ + '/rest/v1/' + path, {
-    headers: {apikey: KEY, Authorization: 'Bearer ' + TOK}
-  });
-  if (!r.ok) throw new Error('Could not load ' + path.split('?')[0]);
+function keep(j){TOK=j.access_token;EMAIL=(j.user&&j.user.email)||EMAIL;
+  try{localStorage.setItem('hq_rt',j.refresh_token);localStorage.setItem('hq_em',EMAIL||'')}catch(e){}}
+async function api(p){
+  const r=await fetch(U+'/rest/v1/'+p,{headers:{apikey:K,Authorization:'Bearer '+TOK}});
+  if(!r.ok) throw new Error(p.split('?')[0]);
   return r.json();
 }
-async function write(method, path, body) {
-  const r = await fetch(URL_ + '/rest/v1/' + path, {
-    method,
-    headers: {
-      apikey: KEY, Authorization: 'Bearer ' + TOK,
-      'Content-Type': 'application/json', Prefer: 'return=representation'
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if (!r.ok) {
-    const t = await r.text();
-    throw new Error(t || 'Save failed');
-  }
-  return r.status === 204 ? null : r.json();
+
+$('#lf').addEventListener('submit',async e=>{
+  e.preventDefault();$('#gb').disabled=true;$('#le').textContent='Connecting…';
+  try{keep(await authreq('token?grant_type=password',{email:$('#em').value.trim(),password:$('#pw').value}));await boot()}
+  catch(err){$('#le').textContent=err.message;$('#gb').disabled=false}
+});
+
+function tick(){
+  const d=new Date();let h=d.getHours();const mm=String(d.getMinutes()).padStart(2,'0');
+  $('#clock').textContent=((h%12)||12)+':'+mm;
+  $('#ampm').textContent=h<12?'AM':'PM';
+  $('#greet').textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', JD';
+  $('#date').textContent=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' · Rockys Rescue Ranch';
+}
+function whenText(iso){
+  const d=new Date(iso),now=new Date();
+  const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const n=Math.round((day-t0)/864e5);
+  return {label:n===0?'Today':n===1?'Tomorrow':n>1&&n<7?d.toLocaleDateString(undefined,{weekday:'long'})
+            :d.toLocaleDateString(undefined,{month:'short',day:'numeric'}),
+          time:d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+}
+function ago(iso){
+  if(!iso) return '';
+  const n=Math.round((Date.now()-new Date(iso))/864e5);
+  return n<=0?'today':n===1?'yesterday':n+' days ago';
 }
 
-$('#loginForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const b = $('#go'); b.disabled = true;
-  $('#lmsg').className = 'msg'; $('#lmsg').textContent = 'Signing in…';
-  try {
-    keep(await auth('token?grant_type=password', {email: $('#em').value.trim(), password: $('#pw').value}));
-    await start();
-  } catch (err) {
-    $('#lmsg').className = 'msg err';
-    $('#lmsg').textContent = err.message;
-    b.disabled = false;
-  }
-});
-$('#out').addEventListener('click', () => {
-  try { localStorage.removeItem('jdt_rt'); } catch (e) {}
-  location.reload();
-});
-
-/* ---------- load ---------- */
-async function load() {
-  const [appts, jobs, invoices, clients, stats] = await Promise.all([
-    api('v_upcoming?select=*&limit=40'),
+async function load(){
+  const [hq,dogs,appts,vet,apps,needs,inv,jobs,fees,don,alljobs,allinv,clients]=await Promise.all([
+    api('v_hq?select=*'),
+    api('dogs?select=id,name,status,breed,photo_url,adoption_fee,fee_paid,adopted_by&status=neq.adopted&order=name'),
+    api('v_upcoming?select=*&limit=8'),
+    api('v_vetting_due?select=*&limit=10'),
+    api('applications?select=id,applicant_name,email,phone,city,state,dog_wanted,submitted_at,notes&status=eq.open&order=submitted_at.desc&limit=12'),
+    api('v_needs_from_applicant?select=*&order=submitted_at.desc&limit=60'),
+    api('v_open_invoices?select=*'),
+    api('jobs?select=id,name,status&status=eq.active&order=name'),
+    api('dogs?select=name,adopted_by,adoption_fee,fee_paid&adopted_by=not.is.null&order=name'),
+    api('donations?select=amount,given_on,message&order=given_on.desc&limit=6'),
     api('jobs?select=*,clients(name)&order=status,name'),
     api('invoices?select=*,jobs(name),clients(name)&order=due_date.asc.nullslast,id'),
-    api('clients?select=*&order=name'),
-    api('v_build_dashboard?select=*')
+    api('clients?select=*&order=name')
   ]);
-  Object.assign(D, {appts, jobs, invoices, clients, stats: stats[0] || {}});
-}
-async function start() {
-  $('#login').style.display = 'none';
-  $('#app').classList.add('on');
-  $('#who').textContent = EMAIL || '';
-  await refresh();
-}
-async function refresh() {
-  try { await load(); } catch (e) { alert(e.message); return; }
-  renderToday(); renderJobs(); renderInvoices(); renderClients();
+  Object.assign(D,{hq:hq[0]||{},dogs,appts,vet,apps,needs,inv,jobs,alljobs,allinv,clients,
+    fees:fees.filter(d=>Number(d.adoption_fee)>Number(d.fee_paid)),don});
 }
 
-/* ---------- helpers ---------- */
-function whenText(iso) {
-  const d = new Date(iso), now = new Date();
-  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diff = Math.round((day - t0) / 864e5);
-  const label = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow'
-    : diff > 1 && diff < 7 ? d.toLocaleDateString(undefined, {weekday: 'long'})
-    : d.toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'});
-  const time = d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
-  return {label, time, past: d < now, diff};
+function readouts(){
+  const h=D.hq,next=D.appts[0];
+  const rows=[
+    next?['t',whenText(next.starts_at).label+' '+whenText(next.starts_at).time,esc(next.title),'hot']
+        :['t','Nothing booked','next appointment',''],
+    ['n',h.in_care,'dogs in care',''],
+    ['n',h.available,'available now',''],
+    ['n',h.new_apps,'new applications','hot'],
+    ['n',m0(h.fees_owed),'fees owed to the rescue',Number(h.fees_owed)?'bad':''],
+    ['n',m0(h.receivable),'owed to JD Build',Number(h.receivable)?'hot':''],
+    ['n',m0(h.donations_month),'donated this month','']
+  ];
+  $('#ros').innerHTML=rows.map(([k,v,l,c])=>
+    `<div class="ro ${c}"><b class="${k==='t'?'t':''}">${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }
-function invStatus(i) {
-  const bal = Number(i.amount || 0) - Number(i.paid || 0);
-  if (i.status === 'paid' || bal <= 0) return {cls: 'p-paid', text: 'paid'};
-  if (i.due_date && new Date(i.due_date + 'T23:59') < new Date()) return {cls: 'p-overdue', text: 'overdue'};
-  return {cls: 'p-open', text: i.status || 'open'};
+
+function packPanel(){
+  const L=D.dogs;
+  return `<section class="mod"><div class="mh"><h2>The pack</h2>
+      <small>${L.length} here · ${L.filter(d=>d.status==='available').length} available</small></div>
+    <ul class="l">${L.length?L.map(d=>`<li>
+      ${d.photo_url?`<img class="thumb" src="${esc(d.photo_url)}" alt="">`:'<div class="thumb"></div>'}
+      <div class="grow"><strong>${esc(d.name)}</strong>
+        <span class="pill s-${esc(d.status)}" style="margin-left:.4rem">${esc(String(d.status).replace('_',' '))}</span>
+        <div class="meta">${esc(d.breed||'')}</div></div>
+    </li>`).join(''):'<li class="empty">No dogs in care.</li>'}</ul></section>`;
 }
-const jobOpts = sel => D.jobs.map(j =>
-  `<option value="${j.id}"${String(sel) === String(j.id) ? ' selected' : ''}>${esc(j.name)}</option>`).join('');
-const clientOpts = sel => D.clients.map(c =>
-  `<option value="${c.id}"${String(sel) === String(c.id) ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
 
-/* ---------- today ---------- */
-function renderToday() {
-  const s = D.stats;
-  const open = D.invoices.filter(i => Number(i.amount) - Number(i.paid) > 0 && i.status !== 'paid');
-  const receivable = open.reduce((a, i) => a + Number(i.amount) - Number(i.paid), 0);
-  const overdue = open.filter(i => i.due_date && new Date(i.due_date + 'T23:59') < new Date()).length;
-  const next = D.appts[0];
-
-  $('#p-today').innerHTML = `
-    <div class="stats">
-      <div class="stat hero"><div class="n">${next ? whenText(next.starts_at).time : '—'}</div>
-        <div class="l">${next ? esc(whenText(next.starts_at).label) + ' · ' + esc(next.title) : 'nothing booked'}</div></div>
-      <div class="stat"><div class="n">${s.active_jobs ?? D.jobs.filter(j => j.status === 'active').length}</div><div class="l">active jobs</div></div>
-      <div class="stat ${receivable ? 'alert' : 'good'}"><div class="n">${money0(receivable)}</div><div class="l">owed to you</div></div>
-      <div class="stat ${overdue ? 'alert' : ''}"><div class="n">${overdue}</div><div class="l">invoices overdue</div></div>
-      <div class="stat"><div class="n">${D.appts.length}</div><div class="l">upcoming</div></div>
-    </div>
-
-    <div class="panel">
-      <h2>What's coming up <span class="sm">rescue and build, one list</span></h2>
-      <div id="apptList">${apptRows()}</div>
-      <details class="add"><summary>Add an appointment</summary>
-        <form id="apptForm">
-          <div class="row">
-            <div><label>What</label><input id="aTitle" required placeholder="e.g. Chloe vet drop-off"></div>
-            <div><label>Day</label><input type="date" id="aDate" required></div>
-            <div><label>Time</label><input type="time" id="aTime" value="09:00" required></div>
-            <div><label>Side</label><select id="aSide"><option value="rescue">Rescue</option><option value="build">Build</option><option value="personal">Personal</option></select></div>
-            <div><label>Where / who</label><input id="aWho" placeholder="optional"></div>
-            <div><button class="btn wide" type="submit">Add</button></div>
-          </div>
-        </form>
-      </details>
-    </div>
-
-    <div class="panel">
-      <h2>Open invoices <span class="sm">${open.length} open · ${money(receivable)} outstanding</span></h2>
-      ${invTable(open, true)}
-    </div>`;
-
-  $('#aDate').value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-  $('#apptForm').addEventListener('submit', addAppt);
+function attentionPanel(){
+  const items=[];
+  D.vet.forEach(v=>items.push(`<li><div class="grow"><strong>${esc(v.dog)}</strong> — ${esc(v.item)}
+    <div class="meta">${v.days_out<0?'overdue by '+Math.abs(v.days_out)+' days':'due in '+v.days_out+' days'}</div></div></li>`));
+  D.fees.forEach(d=>items.push(`<li><div class="grow"><strong>${esc(d.adopted_by)}</strong> owes
+    ${m0(Number(d.adoption_fee)-Number(d.fee_paid))}<div class="meta">adoption fee for ${esc(d.name)}</div></div></li>`));
+  if(Number(D.hq.no_vet_record))items.push(`<li><div class="grow"><strong>${D.hq.no_vet_record} dog${D.hq.no_vet_record>1?'s':''}</strong>
+    with no vetting record on file<div class="meta">open DogTrack and fill them in</div></div></li>`);
+  D.inv.forEach(i=>items.push(`<li><div class="grow"><strong>${esc(i.client||i.job||'Invoice')}</strong> owes ${m0(i.balance)}
+    <div class="meta">${esc(i.description||'')}</div></div></li>`));
+  return `<section class="mod warn"><div class="mh"><h2>Needs you</h2><small>${items.length} thing${items.length===1?'':'s'}</small></div>
+    <ul class="l">${items.join('')||'<li class="empty">Nothing hanging. Rare.</li>'}</ul></section>`;
 }
-function apptRows() {
-  if (!D.appts.length) return '<p class="empty">Nothing booked.</p>';
-  return D.appts.map(a => {
-    const w = whenText(a.starts_at);
-    return `<div class="appt${w.past ? ' past' : ''}">
-      <div class="when">${esc(w.label)}<small>${esc(w.time)}</small></div>
-      <div class="what"><strong>${esc(a.title)}</strong>
-        <span class="pill p-${esc(a.side)}" style="margin-left:.4rem">${esc(a.side)}</span>
-        ${a.dog || a.who || a.location || a.notes
-          ? `<small>${[a.dog, a.who, a.location, a.notes].filter(Boolean).map(esc).join(' · ')}</small>` : ''}
-      </div>
-      <button class="btn ghost" data-done="${a.id}" style="padding:.3rem .7rem;font-size:.82rem">Done</button>
-      <button class="x" data-delappt="${a.id}" aria-label="Delete">×</button>
-    </div>`;
-  }).join('');
+
+function contactPanel(){
+  const L=D.needs.filter(a=>a.missing&&a.missing.length).slice(0,10);
+  return `<section class="mod"><div class="mh"><h2>To chase up</h2>
+      <small>${D.needs.filter(a=>a.missing&&a.missing.length).length} applicants owe paperwork</small></div>
+    <ul class="l">${L.length?L.map(a=>`<li><div class="grow">
+      <strong>${esc(a.applicant_name)}</strong>
+      <span class="meta">${esc([a.city,a.state].filter(Boolean).join(', '))}</span>
+      <div>${a.missing.map(m=>`<span class="tag">${esc(LABEL[m]||m)}</span>`).join('')}</div>
+      <div class="who-links">${a.email?`<a href="mailto:${esc(a.email)}">email</a>`:''}
+        ${a.phone?`<a href="tel:${esc(String(a.phone).replace(/[^0-9+]/g,''))}">call</a>`:''}
+        <span class="meta">applied ${esc(ago(a.submitted_at))}</span></div>
+    </div></li>`).join(''):'<li class="empty">Everyone is up to date.</li>'}</ul></section>`;
 }
-async function addAppt(e) {
-  e.preventDefault();
-  const dt = new Date($('#aDate').value + 'T' + $('#aTime').value);
-  await write('POST', 'appointments', [{
-    title: $('#aTitle').value.trim(), side: $('#aSide').value,
-    who: $('#aWho').value.trim() || null, starts_at: dt.toISOString()
-  }]);
-  await refresh();
+
+function newAppsPanel(){
+  const L=D.apps.slice(0,8);
+  return `<section class="mod"><div class="mh"><h2>Newest applications</h2>
+      <small>${D.hq.open_apps} open · ${D.hq.new_apps} in the last two weeks</small></div>
+    <ul class="l">${L.length?L.map(a=>`<li><div class="grow">
+      <strong>${esc(a.applicant_name)}</strong>
+      <span class="meta">${esc(ago(a.submitted_at))}</span>
+      <div class="meta">${esc(a.dog_wanted||'no dog named')}${a.city?' · '+esc(a.city)+', '+esc(a.state||''):''}</div>
+      <div class="who-links">${a.email?`<a href="mailto:${esc(a.email)}">email</a>`:''}
+        ${a.phone?`<a href="tel:${esc(String(a.phone).replace(/[^0-9+]/g,''))}">call</a>`:''}</div>
+    </div></li>`).join(''):'<li class="empty">No open applications.</li>'}</ul></section>`;
 }
+
+function upNextPanel(){
+  return `<section class="mod"><div class="mh"><h2>Up next</h2><small>rescue, build and personal</small></div>
+    <ul class="l">${D.appts.length?D.appts.map(a=>{const w=whenText(a.starts_at);
+      return `<li><div class="when"><b>${esc(w.label)}</b><small>${esc(w.time)}</small></div>
+        <div class="grow"><strong>${esc(a.title)}</strong>
+          <span class="pill s-${esc(a.side)}" style="margin-left:.4rem">${esc(a.side)}</span>
+          ${a.dog||a.location||a.notes?`<div class="meta">${[a.dog,a.location].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+        </div></li>`}).join(''):'<li class="empty">Clear diary.</li>'}</ul>
+    <p class="meta" style="margin-top:.8rem"><a href="jdtrack.html">Add one in JDTrack →</a></p></section>`;
+}
+
+function buildPanel(){
+  return `<section class="mod"><div class="mh"><h2>JD Build</h2>
+      <small>${D.jobs.length} active · ${m0(D.hq.receivable)} out</small></div>
+    <ul class="l">${D.jobs.length?D.jobs.map(j=>{
+      const owed=D.inv.filter(i=>i.job===j.name).reduce((a,i)=>a+Number(i.balance),0);
+      return `<li><div class="grow"><strong>${esc(j.name)}</strong>
+        <div class="meta">${owed?m0(owed)+' outstanding':'nothing invoiced yet'}</div></div></li>`}).join('')
+      :'<li class="empty">No active jobs.</li>'}</ul>
+    <p class="meta" style="margin-top:.8rem"><a href="jdtrack.html">Open JDTrack →</a> ·
+       <a href="dogtrack.html">Open DogTrack →</a></p></section>`;
+}
+
+/* ---------- writes ---------- */
+async function write(method,path,body){
+  const r=await fetch(U+'/rest/v1/'+path,{method,
+    headers:{apikey:K,Authorization:'Bearer '+TOK,'Content-Type':'application/json',Prefer:'return=representation'},
+    body:body?JSON.stringify(body):undefined});
+  if(!r.ok) throw new Error(await r.text()||'Save failed');
+  return r.status===204?null:r.json();
+}
+const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const jobOpts=sel=>D.alljobs.map(j=>`<option value="${j.id}"${String(sel)===String(j.id)?' selected':''}>${esc(j.name)}</option>`).join('');
+const cliOpts=sel=>D.clients.map(c=>`<option value="${c.id}"${String(sel)===String(c.id)?' selected':''}>${esc(c.name)}</option>`).join('');
 
 /* ---------- jobs ---------- */
-function renderJobs() {
-  $('#p-jobs').innerHTML = `
-    <div class="panel">
-      <h2>Jobs <span class="sm">${D.jobs.length} total</span></h2>
-      ${D.jobs.length ? `<table class="wide"><thead><tr>
-        <th>Job</th><th>Client</th><th>Status</th><th class="num">Contract</th><th class="num">Invoiced</th><th class="num">Owed</th>
-      </tr></thead><tbody>${D.jobs.map(j => {
-        const inv = D.invoices.filter(i => i.job_id === j.id);
-        const billed = inv.reduce((a, i) => a + Number(i.amount), 0);
-        const owed = inv.reduce((a, i) => a + Number(i.amount) - Number(i.paid), 0);
+function renderJobs(){
+  $('#t-jobs').innerHTML=`<section class="mod"><div class="mh"><h2>Jobs</h2>
+      <small>${D.alljobs.length} total · ${D.alljobs.filter(j=>j.status==='active').length} active</small></div>
+    ${D.alljobs.length?`<table><thead><tr><th>Job</th><th>Client</th><th>Status</th>
+      <th class="num">Contract</th><th class="num">Invoiced</th><th class="num">Owed</th></tr></thead>
+      <tbody>${D.alljobs.map(j=>{
+        const inv=D.allinv.filter(i=>i.job_id===j.id);
+        const billed=inv.reduce((a,i)=>a+Number(i.amount),0);
+        const owed=inv.reduce((a,i)=>a+Number(i.amount)-Number(i.paid),0);
         return `<tr class="click" data-job="${j.id}">
-          <td><strong>${esc(j.name)}</strong>${j.address ? `<br><small style="color:var(--blue)">${esc(j.address)}</small>` : ''}</td>
-          <td>${esc(j.clients ? j.clients.name : '—')}</td>
-          <td><span class="pill p-${j.status === 'active' ? 'active' : 'done'}">${esc(j.status || '—')}</span></td>
-          <td class="num">${j.contract_amount ? money(j.contract_amount) : '—'}</td>
-          <td class="num">${billed ? money(billed) : '—'}</td>
-          <td class="num">${owed ? `<strong style="color:var(--rust)">${money(owed)}</strong>` : '—'}</td>
-        </tr>`;
-      }).join('')}</tbody></table>` : '<p class="empty">No jobs yet.</p>'}
-      <details class="add"><summary>Add a job</summary>
-        <form id="jobForm"><div class="row">
-          <div><label>Job name</label><input id="jName" required></div>
-          <div><label>Client</label><select id="jClient"><option value="">—</option>${clientOpts()}</select></div>
-          <div><label>Address</label><input id="jAddr"></div>
-          <div><label>Contract amount</label><input type="number" step="0.01" id="jAmt"></div>
-          <div><button class="btn wide" type="submit">Add job</button></div>
-        </div></form>
-      </details>
-    </div>`;
-  $('#jobForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    await write('POST', 'jobs', [{
-      name: $('#jName').value.trim(), client_id: $('#jClient').value || null,
-      address: $('#jAddr').value.trim() || null, contract_amount: $('#jAmt').value || null, status: 'active'
-    }]);
-    await refresh();
-  });
+          <td><strong>${esc(j.name)}</strong>${j.address?`<div class="meta">${esc(j.address)}</div>`:''}</td>
+          <td>${esc(j.clients?j.clients.name:'—')}</td>
+          <td><span class="pill ${j.status==='active'?'s-available':'s-adopted'}">${esc(j.status||'—')}</span></td>
+          <td class="num">${j.contract_amount?money(j.contract_amount):'—'}</td>
+          <td class="num">${billed?money(billed):'—'}</td>
+          <td class="num">${owed?`<strong style="color:var(--red)">${money(owed)}</strong>`:'—'}</td></tr>`}).join('')}
+      </tbody></table>`:'<p class="empty">No jobs yet.</p>'}
+    <details class="add"><summary>Add a job</summary><form id="jf"><div class="row">
+      <div><label>Job name</label><input id="jn" required></div>
+      <div><label>Client</label><select id="jc"><option value="">—</option>${cliOpts()}</select></div>
+      <div><label>Address</label><input id="ja"></div>
+      <div><label>Contract</label><input type="number" step="0.01" id="jm"></div>
+      <div><button class="go" type="submit">Add job</button></div></div></form></details></section>`;
+  $('#jf').onsubmit=async e=>{e.preventDefault();
+    await write('POST','jobs',[{name:$('#jn').value.trim(),client_id:$('#jc').value||null,
+      address:$('#ja').value.trim()||null,contract_amount:$('#jm').value||null,status:'active'}]);
+    await reload()};
 }
 
 /* ---------- invoices ---------- */
-function invTable(list, compact) {
-  if (!list.length) return '<p class="empty">Nothing outstanding. Good place to be.</p>';
-  return `<table class="wide"><thead><tr>
-    <th>Invoice</th><th>Job</th><th>Due</th><th class="num">Amount</th><th class="num">Paid</th><th class="num">Balance</th>${compact ? '' : '<th></th>'}
-  </tr></thead><tbody>${list.map(i => {
-    const st = invStatus(i), bal = Number(i.amount) - Number(i.paid);
-    return `<tr class="click" data-inv="${i.id}">
-      <td><strong>${esc(i.number || '#' + i.id)}</strong> <span class="pill ${st.cls}">${st.text}</span>
-        ${i.description ? `<br><small style="color:var(--blue)">${esc(i.description)}</small>` : ''}</td>
-      <td>${esc(i.jobs ? i.jobs.name : (i.clients ? i.clients.name : '—'))}</td>
-      <td>${i.due_date ? esc(new Date(i.due_date + 'T12:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'})) : '—'}</td>
-      <td class="num">${Number(i.amount) ? money(i.amount) : '<em style="color:var(--rust)">not set</em>'}</td>
-      <td class="num">${Number(i.paid) ? money(i.paid) : '—'}</td>
-      <td class="num"><strong>${bal > 0 ? money(bal) : '—'}</strong></td>
-      ${compact ? '' : `<td><button class="x" data-delinv="${i.id}">×</button></td>`}
-    </tr>`;
-  }).join('')}</tbody></table>`;
+function invRows(list){
+  if(!list.length) return '<p class="empty">Nothing outstanding.</p>';
+  return `<table><thead><tr><th>Invoice</th><th>Job</th><th>Due</th>
+    <th class="num">Amount</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead>
+    <tbody>${list.map(i=>{
+      const bal=Number(i.amount)-Number(i.paid);
+      const over=i.due_date&&new Date(i.due_date+'T23:59')<new Date()&&bal>0;
+      return `<tr class="click" data-inv="${i.id}">
+        <td><strong>${esc(i.number||'#'+i.id)}</strong>
+          <span class="pill ${bal<=0?'s-adopted':over?'s-medical':'s-pending'}">${bal<=0?'paid':over?'overdue':(i.status||'open')}</span>
+          ${i.description?`<div class="meta">${esc(i.description)}</div>`:''}</td>
+        <td>${esc(i.jobs?i.jobs.name:(i.clients?i.clients.name:'—'))}</td>
+        <td>${i.due_date?esc(new Date(i.due_date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})):'—'}</td>
+        <td class="num">${Number(i.amount)?money(i.amount):'<span style="color:var(--red)">not set</span>'}</td>
+        <td class="num">${Number(i.paid)?money(i.paid):'—'}</td>
+        <td class="num"><strong>${bal>0?money(bal):'—'}</strong></td></tr>`}).join('')}</tbody></table>`;
 }
-function renderInvoices() {
-  const owed = D.invoices.reduce((a, i) => a + Math.max(0, Number(i.amount) - Number(i.paid)), 0);
-  $('#p-invoices').innerHTML = `
-    <div class="panel">
-      <h2>All invoices <span class="sm">${money(owed)} outstanding</span></h2>
-      ${invTable(D.invoices, false)}
-      <details class="add"><summary>Add an invoice</summary>
-        <form id="invForm"><div class="row">
-          <div><label>Job</label><select id="iJob"><option value="">—</option>${jobOpts()}</select></div>
-          <div><label>Invoice no.</label><input id="iNum"></div>
-          <div><label>Amount</label><input type="number" step="0.01" id="iAmt" required></div>
-          <div><label>Issued</label><input type="date" id="iIss"></div>
-          <div><label>Due</label><input type="date" id="iDue"></div>
-          <div><label>Description</label><input id="iDesc"></div>
-          <div><button class="btn wide" type="submit">Add invoice</button></div>
-        </div></form>
-      </details>
-    </div>`;
-  $('#invForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const job = D.jobs.find(j => String(j.id) === $('#iJob').value);
-    await write('POST', 'invoices', [{
-      job_id: job ? job.id : null, client_id: job ? job.client_id : null,
-      number: $('#iNum').value.trim() || null, amount: $('#iAmt').value,
-      issued_date: $('#iIss').value || null, due_date: $('#iDue').value || null,
-      description: $('#iDesc').value.trim() || null, status: 'open', paid: 0
-    }]);
-    await refresh();
-  });
+function renderInvoices(){
+  const owed=D.allinv.reduce((a,i)=>a+Math.max(0,Number(i.amount)-Number(i.paid)),0);
+  $('#t-invoices').innerHTML=`<section class="mod"><div class="mh"><h2>Invoices</h2>
+      <small>${money(owed)} outstanding</small></div>${invRows(D.allinv)}
+    <details class="add"><summary>Add an invoice</summary><form id="if"><div class="row">
+      <div><label>Job</label><select id="ij"><option value="">—</option>${jobOpts()}</select></div>
+      <div><label>Invoice no.</label><input id="inum"></div>
+      <div><label>Amount</label><input type="number" step="0.01" id="iamt" required></div>
+      <div><label>Issued</label><input type="date" id="iiss"></div>
+      <div><label>Due</label><input type="date" id="idue"></div>
+      <div><label>Description</label><input id="idesc"></div>
+      <div><button class="go" type="submit">Add</button></div></div></form></details></section>`;
+  $('#if').onsubmit=async e=>{e.preventDefault();
+    const job=D.alljobs.find(j=>String(j.id)===$('#ij').value);
+    await write('POST','invoices',[{job_id:job?job.id:null,client_id:job?job.client_id:null,
+      number:$('#inum').value.trim()||null,amount:$('#iamt').value,issued_date:$('#iiss').value||null,
+      due_date:$('#idue').value||null,description:$('#idesc').value.trim()||null,status:'open',paid:0}]);
+    await reload()};
 }
 
 /* ---------- clients ---------- */
-function renderClients() {
-  $('#p-clients').innerHTML = `
-    <div class="panel">
-      <h2>Clients <span class="sm">${D.clients.length}</span></h2>
-      ${D.clients.length ? `<table class="wide"><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Notes</th></tr></thead>
-        <tbody>${D.clients.map(c => `<tr>
-          <td><strong>${esc(c.name)}</strong>${c.company ? `<br><small style="color:var(--blue)">${esc(c.company)}</small>` : ''}</td>
-          <td>${esc(c.phone || '—')}</td><td>${esc(c.email || '—')}</td>
-          <td><small style="color:var(--blue)">${esc(c.notes || '')}</small></td></tr>`).join('')}</tbody></table>`
-        : '<p class="empty">No clients yet.</p>'}
-      <details class="add"><summary>Add a client</summary>
-        <form id="cliForm"><div class="row">
-          <div><label>Name</label><input id="cName" required></div>
-          <div><label>Phone</label><input id="cPhone"></div>
-          <div><label>Email</label><input type="email" id="cEmail"></div>
-          <div><button class="btn wide" type="submit">Add client</button></div>
-        </div></form>
-      </details>
-    </div>`;
-  $('#cliForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    await write('POST', 'clients', [{
-      name: $('#cName').value.trim(), phone: $('#cPhone').value.trim() || null, email: $('#cEmail').value.trim() || null
-    }]);
-    await refresh();
-  });
+function renderClients(){
+  $('#t-clients').innerHTML=`<section class="mod"><div class="mh"><h2>Clients</h2><small>${D.clients.length}</small></div>
+    ${D.clients.length?`<table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Notes</th></tr></thead>
+      <tbody>${D.clients.map(c=>`<tr><td><strong>${esc(c.name)}</strong></td>
+        <td>${c.phone?`<a href="tel:${esc(String(c.phone).replace(/[^0-9+]/g,''))}">${esc(c.phone)}</a>`:'—'}</td>
+        <td>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:'—'}</td>
+        <td><span class="meta">${esc(c.notes||'')}</span></td></tr>`).join('')}</tbody></table>`
+      :'<p class="empty">No clients yet.</p>'}
+    <details class="add"><summary>Add a client</summary><form id="cf2"><div class="row">
+      <div><label>Name</label><input id="cn" required></div>
+      <div><label>Phone</label><input id="cp"></div>
+      <div><label>Email</label><input type="email" id="ce"></div>
+      <div><button class="go" type="submit">Add</button></div></div></form></details></section>`;
+  $('#cf2').onsubmit=async e=>{e.preventDefault();
+    await write('POST','clients',[{name:$('#cn').value.trim(),phone:$('#cp').value.trim()||null,
+      email:$('#ce').value.trim()||null}]);
+    await reload()};
 }
 
-/* ---------- invoice sheet ---------- */
-function openInvoice(id) {
-  const i = D.invoices.find(x => String(x.id) === String(id));
-  if (!i) return;
-  const bal = Number(i.amount) - Number(i.paid);
-  $('#sheetBody').innerHTML = `
-    <button class="close" id="sx">&times;</button>
-    <h2>${esc(i.number || 'Invoice #' + i.id)}</h2>
-    <p style="color:var(--blue);margin-bottom:1.2rem">${esc(i.jobs ? i.jobs.name : '')}${i.clients ? ' · ' + esc(i.clients.name) : ''}</p>
-    <form id="sForm"><div class="row">
-      <div><label>Invoice no.</label><input id="sNum" value="${esc(i.number || '')}"></div>
-      <div><label>Amount</label><input type="number" step="0.01" id="sAmt" value="${i.amount}"></div>
-      <div><label>Paid so far</label><input type="number" step="0.01" id="sPaid" value="${i.paid}"></div>
-      <div><label>Issued</label><input type="date" id="sIss" value="${i.issued_date || ''}"></div>
-      <div><label>Due</label><input type="date" id="sDue" value="${i.due_date || ''}"></div>
-      <div><label>Status</label><select id="sSt">
-        ${['open','sent','partial','paid','void'].map(s => `<option${i.status === s ? ' selected' : ''}>${s}</option>`).join('')}
-      </select></div>
-    </div>
-    <label style="margin-top:.8rem">Description</label><input id="sDesc" value="${esc(i.description || '')}">
-    <label>Notes</label><textarea id="sNotes">${esc(i.notes || '')}</textarea>
-    <p style="margin:1rem 0;font-size:1.1rem"><strong>Balance: ${bal > 0 ? money(bal) : 'paid in full'}</strong></p>
-    <div style="display:flex;gap:.8rem;flex-wrap:wrap">
-      <button class="btn" type="submit">Save</button>
-      <button class="btn ghost" type="button" id="sPaidAll">Mark paid in full</button>
-    </div></form>`;
-  $('#sheet').classList.add('on');
-  $('#sx').onclick = () => $('#sheet').classList.remove('on');
-  $('#sPaidAll').onclick = async () => {
-    await write('PATCH', 'invoices?id=eq.' + i.id, {
-      paid: i.amount, status: 'paid', paid_date: new Date().toISOString().slice(0, 10)
-    });
-    $('#sheet').classList.remove('on'); await refresh();
-  };
-  $('#sForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const amt = Number($('#sAmt').value || 0), pd = Number($('#sPaid').value || 0);
-    await write('PATCH', 'invoices?id=eq.' + i.id, {
-      number: $('#sNum').value.trim() || null, amount: amt, paid: pd,
-      issued_date: $('#sIss').value || null, due_date: $('#sDue').value || null,
-      status: pd >= amt && amt > 0 ? 'paid' : $('#sSt').value,
-      description: $('#sDesc').value.trim() || null, notes: $('#sNotes').value.trim() || null
-    });
-    $('#sheet').classList.remove('on'); await refresh();
-  });
+/* ---------- diary ---------- */
+function renderDiary(){
+  $('#t-diary').innerHTML=`<section class="mod"><div class="mh"><h2>Diary</h2>
+      <small>rescue, build and personal</small></div>
+    <ul class="l">${D.appts.length?D.appts.map(a=>{const w=whenText(a.starts_at);
+      return `<li><div class="when"><b>${esc(w.label)}</b><small>${esc(w.time)}</small></div>
+        <div class="grow"><strong>${esc(a.title)}</strong>
+          <span class="pill s-${esc(a.side)}" style="margin-left:.4rem">${esc(a.side)}</span>
+          ${a.dog||a.location?`<div class="meta">${[a.dog,a.location].filter(Boolean).map(esc).join(' · ')}</div>`:''}</div>
+        <button class="ghost" data-done="${a.id}">Done</button>
+        <button class="x" data-delappt="${a.id}">&times;</button></li>`}).join('')
+      :'<li class="empty">Nothing booked.</li>'}</ul>
+    <details class="add" open><summary>Add an appointment</summary><form id="af"><div class="row">
+      <div><label>What</label><input id="at" required placeholder="e.g. Chloe vet drop-off"></div>
+      <div><label>Day</label><input type="date" id="ad" required></div>
+      <div><label>Time</label><input type="time" id="atm" value="09:00" required></div>
+      <div><label>Side</label><select id="as"><option value="rescue">Rescue</option>
+        <option value="build">Build</option><option value="personal">Personal</option></select></div>
+      <div><label>Where / who</label><input id="aw"></div>
+      <div><button class="go" type="submit">Add</button></div></div></form></details></section>`;
+  $('#ad').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  $('#af').onsubmit=async e=>{e.preventDefault();
+    const dt=new Date($('#ad').value+'T'+$('#atm').value);
+    await write('POST','appointments',[{title:$('#at').value.trim(),side:$('#as').value,
+      who:$('#aw').value.trim()||null,location:$('#aw').value.trim()||null,starts_at:dt.toISOString()}]);
+    await reload()};
 }
-function openJob(id) {
-  const j = D.jobs.find(x => String(x.id) === String(id));
-  if (!j) return;
-  const inv = D.invoices.filter(i => i.job_id === j.id);
-  $('#sheetBody').innerHTML = `
-    <button class="close" id="sx">&times;</button>
+
+/* ---------- detail sheets ---------- */
+function openInvoice(id){
+  const i=D.allinv.find(x=>String(x.id)===String(id)); if(!i) return;
+  const bal=Number(i.amount)-Number(i.paid);
+  $('#sheetBody').innerHTML=`<button class="close" id="sx">&times;</button>
+    <h2>${esc(i.number||'Invoice #'+i.id)}</h2>
+    <p class="meta" style="margin-bottom:1rem">${esc(i.jobs?i.jobs.name:'')}${i.clients?' · '+esc(i.clients.name):''}</p>
+    <form id="sf"><div class="row">
+      <div><label>Invoice no.</label><input id="sn" value="${esc(i.number||'')}"></div>
+      <div><label>Amount</label><input type="number" step="0.01" id="sa" value="${i.amount}"></div>
+      <div><label>Paid so far</label><input type="number" step="0.01" id="sp" value="${i.paid}"></div>
+      <div><label>Issued</label><input type="date" id="si" value="${i.issued_date||''}"></div>
+      <div><label>Due</label><input type="date" id="sd" value="${i.due_date||''}"></div>
+      <div><label>Status</label><select id="ss">${['open','sent','partial','paid','void']
+        .map(s=>`<option${i.status===s?' selected':''}>${s}</option>`).join('')}</select></div></div>
+      <div style="margin-top:12px"><label>Description</label><input id="sde" value="${esc(i.description||'')}"></div>
+      <div style="margin-top:12px"><label>Notes</label><textarea id="sno">${esc(i.notes||'')}</textarea></div>
+      <p style="margin:1rem 0;font-size:1.1rem"><strong>Balance: ${bal>0?money(bal):'paid in full'}</strong></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="go" style="width:auto" type="submit">Save</button>
+        <button class="ghost" type="button" id="spa">Mark paid in full</button></div></form>`;
+  $('#sheet').classList.add('on');
+  $('#sx').onclick=()=>$('#sheet').classList.remove('on');
+  $('#spa').onclick=async()=>{await write('PATCH','invoices?id=eq.'+i.id,
+    {paid:i.amount,status:'paid',paid_date:new Date().toISOString().slice(0,10)});
+    $('#sheet').classList.remove('on');await reload()};
+  $('#sf').onsubmit=async e=>{e.preventDefault();
+    const amt=Number($('#sa').value||0),pd=Number($('#sp').value||0);
+    await write('PATCH','invoices?id=eq.'+i.id,{number:$('#sn').value.trim()||null,amount:amt,paid:pd,
+      issued_date:$('#si').value||null,due_date:$('#sd').value||null,
+      status:pd>=amt&&amt>0?'paid':$('#ss').value,description:$('#sde').value.trim()||null,
+      notes:$('#sno').value.trim()||null});
+    $('#sheet').classList.remove('on');await reload()};
+}
+function openJob(id){
+  const j=D.alljobs.find(x=>String(x.id)===String(id)); if(!j) return;
+  $('#sheetBody').innerHTML=`<button class="close" id="sx">&times;</button>
     <h2>${esc(j.name)}</h2>
-    <p style="color:var(--blue);margin-bottom:1.2rem">${esc(j.clients ? j.clients.name : 'No client set')}${j.address ? ' · ' + esc(j.address) : ''}</p>
-    <form id="jForm"><div class="row">
-      <div><label>Status</label><select id="jSt">
-        ${['active','on hold','complete','cancelled'].map(s => `<option${j.status === s ? ' selected' : ''}>${s}</option>`).join('')}
-      </select></div>
-      <div><label>Contract amount</label><input type="number" step="0.01" id="jAmt2" value="${j.contract_amount || ''}"></div>
-      <div><label>Address</label><input id="jAddr2" value="${esc(j.address || '')}"></div>
-      <div><label>Target date</label><input type="date" id="jTgt" value="${j.target_date || ''}"></div>
-    </div>
-    <label style="margin-top:.8rem">Scope / notes</label><textarea id="jNotes">${esc(j.notes || '')}</textarea>
-    <button class="btn" type="submit" style="margin-top:1rem">Save</button></form>
-    <h2 style="font-size:1.2rem;margin-top:1.6rem">Invoices</h2>${invTable(inv, true)}`;
+    <p class="meta" style="margin-bottom:1rem">${esc(j.clients?j.clients.name:'No client set')}${j.address?' · '+esc(j.address):''}</p>
+    <form id="sf"><div class="row">
+      <div><label>Status</label><select id="js">${['active','on hold','complete','cancelled']
+        .map(s=>`<option${j.status===s?' selected':''}>${s}</option>`).join('')}</select></div>
+      <div><label>Contract</label><input type="number" step="0.01" id="jm2" value="${j.contract_amount||''}"></div>
+      <div><label>Address</label><input id="ja2" value="${esc(j.address||'')}"></div>
+      <div><label>Target date</label><input type="date" id="jt" value="${j.target_date||''}"></div></div>
+      <div style="margin-top:12px"><label>Scope / notes</label><textarea id="jno">${esc(j.notes||'')}</textarea></div>
+      <button class="go" style="width:auto;margin-top:12px" type="submit">Save</button></form>
+    <h2 style="font-size:20px;margin-top:1.5rem">Invoices</h2>${invRows(D.allinv.filter(i=>i.job_id===j.id))}`;
   $('#sheet').classList.add('on');
-  $('#sx').onclick = () => $('#sheet').classList.remove('on');
-  $('#jForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    await write('PATCH', 'jobs?id=eq.' + j.id, {
-      status: $('#jSt').value, contract_amount: $('#jAmt2').value || null,
-      address: $('#jAddr2').value.trim() || null, target_date: $('#jTgt').value || null,
-      notes: $('#jNotes').value.trim() || null, updated_at: new Date().toISOString()
-    });
-    $('#sheet').classList.remove('on'); await refresh();
-  });
+  $('#sx').onclick=()=>$('#sheet').classList.remove('on');
+  $('#sf').onsubmit=async e=>{e.preventDefault();
+    await write('PATCH','jobs?id=eq.'+j.id,{status:$('#js').value,contract_amount:$('#jm2').value||null,
+      address:$('#ja2').value.trim()||null,target_date:$('#jt').value||null,
+      notes:$('#jno').value.trim()||null,updated_at:new Date().toISOString()});
+    $('#sheet').classList.remove('on');await reload()};
 }
 
-/* ---------- events ---------- */
-document.addEventListener('click', async e => {
-  const t = e.target;
-  if (t.id === 'sheet') { $('#sheet').classList.remove('on'); return; }
-  if (t.dataset.tab) {
-    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b === t));
-    document.querySelectorAll('section.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + t.dataset.tab));
+/* ---------- ask claude ---------- */
+let HIST=[];
+function say(cls,t){const p=document.createElement('p');p.className=cls;p.textContent=t;
+  $('#log').appendChild(p);$('#log').scrollTop=$('#log').scrollHeight}
+$('#fab').onclick=()=>{$('#chat').classList.toggle('on');
+  if($('#chat').classList.contains('on')&&!HIST.length)
+    say('sys','Ask about any dog, job, invoice or appointment. I can update records too.');
+  $('#said').focus()};
+$('#chx').onclick=()=>$('#chat').classList.remove('on');
+$('#cf').onsubmit=async e=>{
+  e.preventDefault();
+  const q=$('#said').value.trim(); if(!q) return;
+  $('#said').value='';say('me',q);HIST.push({role:'user',content:q});
+  say('sys','Thinking…');
+  const wait=$('#log').lastChild;
+  try{
+    const r=await fetch(U+'/functions/v1/assistant',{method:'POST',
+      headers:{apikey:K,Authorization:'Bearer '+TOK,'Content-Type':'application/json'},
+      body:JSON.stringify({messages:HIST})});
+    const j=await r.json();
+    wait.remove();
+    if(j.reply){say('',j.reply);HIST=j.messages||HIST.concat([{role:'assistant',content:j.reply}])}
+    else say('sys',j.error||'No answer came back.');
+    await reload();
+  }catch(err){wait.remove();say('sys','Could not reach the assistant: '+err.message)}
+};
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('#mic').style.display='none';return}
+  const rec=new SR();rec.lang='en-US';rec.interimResults=false;
+  let on=false;
+  $('#mic').onclick=()=>{on?rec.stop():rec.start()};
+  rec.onstart=()=>{on=true;$('#mic').classList.add('rec')};
+  rec.onend=()=>{on=false;$('#mic').classList.remove('rec')};
+  rec.onresult=e=>{$('#said').value=e.results[0][0].transcript;$('#cf').requestSubmit()};
+})();
+
+/* ---------- tabs ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.tab){
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b===t));
+    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='t-'+t.dataset.tab));
     return;
   }
-  if (t.dataset.done) { await write('PATCH', 'appointments?id=eq.' + t.dataset.done, {done: true}); await refresh(); return; }
-  if (t.dataset.delappt) { await write('DELETE', 'appointments?id=eq.' + t.dataset.delappt); await refresh(); return; }
-  if (t.dataset.delinv) { e.stopPropagation(); await write('DELETE', 'invoices?id=eq.' + t.dataset.delinv); await refresh(); return; }
-  const row = t.closest('tr');
-  if (row && row.dataset.inv) openInvoice(row.dataset.inv);
-  else if (row && row.dataset.job) openJob(row.dataset.job);
+  if(t.id==='sheet'){$('#sheet').classList.remove('on');return}
+  if(t.dataset&&t.dataset.done){write('PATCH','appointments?id=eq.'+t.dataset.done,{done:true}).then(reload);return}
+  if(t.dataset&&t.dataset.delappt){write('DELETE','appointments?id=eq.'+t.dataset.delappt).then(reload);return}
+  const row=t.closest&&t.closest('tr');
+  if(row&&row.dataset.inv) openInvoice(row.dataset.inv);
+  else if(row&&row.dataset.job) openJob(row.dataset.job);
 });
 
-/* ---------- boot ---------- */
-(async () => {
-  let rt = null;
-  try { rt = localStorage.getItem('jdt_rt'); EMAIL = localStorage.getItem('jdt_em'); } catch (e) {}
-  if (rt) {
-    try { keep(await auth('token?grant_type=refresh_token', {refresh_token: rt})); await start(); return; }
-    catch (e) { try { localStorage.removeItem('jdt_rt'); } catch (e2) {} }
+async function reload(){try{await load();render()}catch(e){}}
+
+function render(){
+  readouts();
+  $('#panels').innerHTML=[attentionPanel(),upNextPanel(),packPanel(),contactPanel(),newAppsPanel(),buildPanel()].join('');
+  renderJobs();renderInvoices();renderClients();renderDiary();
+  $('#sync').textContent='Live from DogTrack · updated '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+}
+
+/* ---------- weather (Open-Meteo, no key) ---------- */
+const WX_CODE={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',
+  51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',
+  66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',
+  80:'Showers',81:'Showers',82:'Heavy showers',85:'Snow showers',86:'Snow showers',
+  95:'Thunderstorms',96:'Thunderstorms with hail',99:'Severe thunderstorms'};
+async function weather(){
+  try{
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=32.78&longitude=-96.80'
+      +'&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min'
+      +'&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=1');
+    const j=await r.json();
+    const now=Math.round(j.current.temperature_2m);
+    const hi=Math.round(j.daily.temperature_2m_max[0]), lo=Math.round(j.daily.temperature_2m_min[0]);
+    $('#wx').innerHTML=`<b>${now}&deg;</b>${esc(WX_CODE[j.current.weather_code]||'')}
+      &middot; <span class="hl">H ${hi}&deg;</span> &middot; <span class="hl">L ${lo}&deg;</span><br>Dallas`;
+  }catch(e){$('#wx').textContent='Weather unavailable'}
+}
+
+/* ---------- ticker ----------
+   XRP comes free from Coinbase. Stocks and silver need a free Finnhub key
+   (finnhub.io, takes a minute) — paste it once and it is remembered here. */
+const SYMS=[['NVDA','Nvidia'],['TSLA','Tesla'],['SLV','Silver (SLV)']];
+function fkey(){try{return localStorage.getItem('hq_fin')||''}catch(e){return''}}
+async function ticker(){
+  const out=[];
+  try{
+    const r=await fetch('https://api.coinbase.com/v2/prices/XRP-USD/spot');
+    const j=await r.json();
+    out.push(`<i>XRP <b>$${Number(j.data.amount).toFixed(2)}</b></i>`);
+  }catch(e){out.push('<i>XRP <em>unavailable</em></i>')}
+  const k=fkey();
+  if(k){
+    for(const [s,name] of SYMS){
+      try{
+        const r=await fetch(`https://finnhub.io/api/v1/quote?symbol=${s}&token=${encodeURIComponent(k)}`);
+        const q=await r.json();
+        if(!q || !q.c){out.push(`<i>${esc(name)} <em>no data</em></i>`);continue}
+        const dir=q.dp>0?'up':q.dp<0?'dn':'';
+        out.push(`<i class="${dir}">${esc(name)} <b>$${Number(q.c).toFixed(2)}</b>`
+          +`<em>${q.dp>0?'+':''}${Number(q.dp||0).toFixed(2)}%</em></i>`);
+      }catch(e){out.push(`<i>${esc(name)} <em>unavailable</em></i>`)}
+    }
+  }else{
+    out.push('<i class="news">Nvidia, Tesla and silver need a free Finnhub key &mdash; '
+      +'<a href="#" id="setkey">paste one here</a></i>');
   }
-  if (EMAIL) $('#em').value = EMAIL;
+  const run=out.join('');
+  $('#tick').innerHTML=run+run;
+  const sk=document.getElementById('setkey');
+  if(sk) sk.onclick=e=>{
+    e.preventDefault();
+    const v=prompt('Paste your free Finnhub API key (finnhub.io)');
+    if(v){try{localStorage.setItem('hq_fin',v.trim())}catch(e2){}ticker()}
+  };
+}
+
+async function boot(){
+  $('#login').style.display='none';$('#app').classList.add('on');
+  tick();setInterval(tick,15000);
+  weather();setInterval(weather,900000);
+  ticker();setInterval(ticker,300000);
+  try{await load();render()}catch(e){$('#sync').textContent='Could not load '+e.message}
+  setInterval(async()=>{try{await load();render()}catch(e){}},120000);
+}
+
+(async()=>{
+  let rt=null;
+  try{rt=localStorage.getItem('hq_rt');EMAIL=localStorage.getItem('hq_em')}catch(e){}
+  if(rt){try{keep(await authreq('token?grant_type=refresh_token',{refresh_token:rt}));await boot();return}
+         catch(e){try{localStorage.removeItem('hq_rt')}catch(e2){}}}
+  if(EMAIL)$('#em').value=EMAIL;
 })();
 </script>
 </body>
