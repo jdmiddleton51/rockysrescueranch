@@ -44,6 +44,28 @@
   nav.tabs button{background:none;padding:1rem 1.3rem;font-size:1rem;font-weight:600;color:var(--blue);
                   border-bottom:3px solid transparent;white-space:nowrap}
   nav.tabs button.on{color:var(--barn);border-bottom-color:var(--barn)}
+  .badge-n{display:none;background:var(--barn);color:#fff;border-radius:11px;padding:.05rem .45rem;
+           font-size:.76rem;margin-left:.35rem;vertical-align:1px}
+  .badge-n.on{display:inline-block}
+  /* intake cards */
+  .intake{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;
+          padding:1.1rem 1.3rem;margin-bottom:1rem}
+  .intake.risk{border-left-color:var(--barn)}
+  .intake h3{font-family:'Playfair Display',serif;font-size:1.25rem;display:flex;gap:.5rem;
+             align-items:baseline;flex-wrap:wrap}
+  .intake h3 small{font-family:'Source Sans 3',sans-serif;font-size:.82rem;font-weight:400;color:var(--blue)}
+  .intake .who{font-size:.92rem;color:var(--blue);margin:.2rem 0 .7rem}
+  .intake dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem .8rem;font-size:.93rem;margin-bottom:.8rem}
+  .intake dt{color:var(--blue);white-space:nowrap}
+  .intake .why{font-size:.95rem;border-top:1px solid var(--line);padding-top:.7rem;margin-bottom:.8rem}
+  .intake .acts{display:flex;gap:.6rem;flex-wrap:wrap}
+  .flag{display:inline-block;background:#fdecea;color:var(--barn);border:1px solid #f3c6c2;
+        border-radius:4px;padding:.1rem .5rem;font-size:.78rem;font-weight:600}
+  .intake .btn{width:auto;padding:.5rem 1.1rem;font-size:.92rem;text-decoration:none;display:inline-block}
+  .intake .btn.ghost{background:none;color:var(--barn);border:1px solid var(--barn)}
+  .intake .btn.ghost:hover{background:#fdecea}
+  .intake dd{margin:0}
+  #p-intakes .sub{color:var(--blue);margin-bottom:1.2rem}
   main{padding:1.8rem 2.2rem;max-width:1680px;margin:0 auto}
   section.page{display:none} section.page.on{display:block}
 
@@ -240,6 +262,7 @@
   <nav class="tabs">
     <button data-p="dash" class="on">Dashboard</button>
     <button data-p="dogs">Dogs</button>
+    <button data-p="intakes">Intakes <span id="intakeBadge" class="badge-n"></span></button>
     <button data-p="vet">Vetting due</button>
     <button data-p="apps">Applications</button>
     <button data-p="fees">Fees</button>
@@ -291,6 +314,14 @@
     <section class="page" id="p-people">
       <h2>People</h2>
       <div class="wrap" id="people"></div>
+    </section>
+
+    <section class="page" id="p-intakes">
+      <h2>Intakes to approve</h2>
+      <p class="sub" id="intakeSub"></p>
+      <div id="intakesPending"></div>
+      <h2 style="margin-top:2rem">Already taken in</h2>
+      <div class="wrap" id="intakesDone"></div>
     </section>
   </main>
 </div>
@@ -835,6 +866,137 @@ $('#sheet').addEventListener('click', e => {
   if (e.target.id === 'sheet') $('#sheet').classList.remove('on');
 });
 
+// ---------- intakes ----------
+let INTAKES = [];
+async function whoAmI() {
+  const { data: { user } } = await db.auth.getUser();
+  return user ? user.email : null;
+}
+
+function intakeCard(r) {
+  const risky = r.bite_history || /aggress/i.test(r.behaviour || '');
+  const flags = [];
+  if (r.bite_history) flags.push('Bite history');
+  if (/aggress/i.test(r.good_with_dogs || '') || /aggress/i.test(r.behaviour || '')) flags.push('Dog aggression');
+  if (r.vaccinated === 'no' || /uncertain|unknown/i.test(r.vaccinated || '')) flags.push('Vaccines not confirmed');
+  if (r.altered === false) flags.push('Not fixed');
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  return `<div class="intake${risky ? ' risk' : ''}" data-intake="${r.id}">
+    <h3>${esc(r.dog_names)}
+      <small>${esc(r.breed)}${r.age ? ' · ' + esc(r.age) : ''}${r.sex ? ' · ' + esc(r.sex) : ''}</small></h3>
+    <div class="who">From ${esc(r.owner_name)} · ${esc([r.city, r.state].filter(Boolean).join(', '))}
+      · submitted ${esc(r.submitted_at)}${r.days_waiting != null ? ` · waiting ${r.days_waiting} days` : ''}</div>
+    ${flags.length ? `<div style="margin-bottom:.7rem">${flags.map(f => `<span class="flag">${f}</span>`).join(' ')}</div>` : ''}
+    <dl>
+      ${row('Dogs', r.dog_count > 1 ? r.dog_count + ' dogs' : null)}
+      ${row('Fixed', r.altered === true ? 'yes' : r.altered === false ? 'no' : null)}
+      ${row('Vaccines', r.vaccinated)}
+      ${row('Medical', r.medical)}
+      ${row('Behaviour', r.behaviour)}
+      ${row('With dogs', r.good_with_dogs)}
+      ${row('With cats', r.good_with_cats)}
+      ${row('With kids', r.good_with_kids)}
+      ${row('Phone', r.phone)}
+      ${row('Email', r.email)}
+    </dl>
+    <div class="why"><strong>Why they are surrendering:</strong> ${esc(r.reason)}</div>
+    <div class="acts">
+      <button class="btn" data-approve="${r.id}">Approve intake</button>
+      <button class="btn ghost" data-decline="${r.id}">Decline</button>
+      ${r.phone ? `<a class="btn ghost" href="tel:${esc(String(r.phone).replace(/[^0-9+]/g, ''))}">Call</a>` : ''}
+      ${r.email ? `<a class="btn ghost" href="mailto:${esc(r.email)}">Email</a>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderIntakes(rows) {
+  INTAKES = rows;
+  const pend = rows.filter(r => r.status === 'pending');
+  const other = rows.filter(r => r.status !== 'pending');
+  const dogs = pend.reduce((s, r) => s + Number(r.dog_count || 1), 0);
+
+  const badge = document.getElementById('intakeBadge');
+  if (badge) {
+    badge.textContent = pend.length;
+    badge.classList.toggle('on', pend.length > 0);
+  }
+  const sub = document.getElementById('intakeSub');
+  if (sub) sub.textContent = pend.length
+    ? `${pend.length} surrender${pend.length === 1 ? '' : 's'} waiting on you — ${dogs} dog${dogs === 1 ? '' : 's'} in total.`
+    : 'Nothing waiting. Every surrender form has been dealt with.';
+
+  const box = document.getElementById('intakesPending');
+  if (box) box.innerHTML = pend.length
+    ? pend.map(intakeCard).join('')
+    : '<p class="empty">No surrender forms waiting.</p>';
+
+  const done = document.getElementById('intakesDone');
+  if (done) done.innerHTML = other.length
+    ? `<table><thead><tr><th>Dog</th><th>From</th><th>Submitted</th><th>Status</th><th>In DogTrack</th></tr></thead>
+       <tbody>${other.map(r => `<tr>
+         <td><strong>${esc(r.dog_names)}</strong><br><small style="color:var(--blue)">${esc(r.breed)}</small></td>
+         <td>${esc(r.owner_name)}<br><small style="color:var(--blue)">${esc([r.city, r.state].filter(Boolean).join(', '))}</small></td>
+         <td>${esc(r.submitted_at)}</td>
+         <td>${esc(r.status)}</td>
+         <td>${r.linked_dog ? esc(r.linked_dog) : '—'}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="empty">Nothing yet.</p>';
+}
+
+async function decideIntake(id, approve) {
+  const r = INTAKES.find(x => String(x.id) === String(id));
+  if (!r) return;
+  if (!approve) {
+    const why = prompt(`Decline ${r.dog_names} from ${r.owner_name}?\n\nWhy? (this gets saved on the record)`);
+    if (why === null) return;
+    await db.from('intakes').update({
+      status: 'declined', decision_date: new Date().toISOString().slice(0, 10),
+      decided_by: await whoAmI(), notes: (r.notes ? r.notes + ' | ' : '') + 'Declined: ' + why
+    }).eq('id', id);
+    await load();
+    return;
+  }
+  if (!confirm(`Approve intake of ${r.dog_names} from ${r.owner_name}?\n\n`
+    + `This creates ${r.dog_count > 1 ? r.dog_count + ' dog records' : 'a dog record'} in DogTrack.`)) return;
+
+  const names = String(r.dog_names).split(',').map(s => s.trim()).filter(Boolean);
+  const made = [];
+  for (const n of names) {
+    const { data, error } = await db.from('dogs').insert({
+      name: n, breed: r.breed, sex: names.length > 1 ? null : r.sex,
+      age_estimate: r.age, status: 'in_care',
+      intake_date: new Date().toISOString().slice(0, 10),
+      intake_source: 'Owner surrender', surrendered_by: r.owner_name,
+      backstory: r.reason,
+      medical_summary: [r.medical, r.vaccinated ? 'Vaccines at surrender: ' + r.vaccinated : null]
+        .filter(Boolean).join('. ') || null,
+      good_with_dogs: r.good_with_dogs, good_with_cats: r.good_with_cats, good_with_kids: r.good_with_kids,
+      adoption_fee: 700, fee_paid: 0, website_listed: false
+    }).select('id,name').single();
+    if (error) { alert('Could not create ' + n + ': ' + error.message); return; }
+    made.push(data);
+    await db.from('vetting_record').insert({ dog_id: data.id, updated_by: 'created at intake' });
+    if (r.behaviour) {
+      await db.from('notes').insert({
+        dog_id: data.id, author: await whoAmI(),
+        body: 'From the surrender form: ' + r.behaviour
+      });
+    }
+  }
+  await db.from('intakes').update({
+    status: 'intaken', decision_date: new Date().toISOString().slice(0, 10),
+    decided_by: await whoAmI(), dog_id: made[0] ? made[0].id : null,
+    notes: (r.notes ? r.notes + ' | ' : '') + 'Approved, created: ' + made.map(m => m.name).join(', ')
+  }).eq('id', id);
+  alert(`Added ${made.map(m => m.name).join(', ')} to DogTrack.`);
+  await load();
+}
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.approve) decideIntake(t.dataset.approve, true);
+  else if (t.dataset && t.dataset.decline) decideIntake(t.dataset.decline, false);
+});
+
 // ---------- applicant / person file ----------
 let APPS = [], PEOPLE = [], SHEET_WHO = '', SHEET_APP = null;
 
@@ -1182,7 +1344,7 @@ const topN = (rows, key, n = 6) => {
 
 // ---------- data ----------
 async function load() {
-  const [dogs, vet, apps, fees, people, dons, spend, spendDog] = await Promise.all([
+  const [dogs, vet, apps, fees, people, dons, spend, spendDog, intakes] = await Promise.all([
     db.from('v_all_dogs').select('*'),
     db.from('v_vetting_due').select('*'),
     db.from('applications').select('*').order('applicant_name'),
@@ -1191,9 +1353,11 @@ async function load() {
     db.from('donations').select('amount,given_on'),
     db.from('v_vetting_spend').select('*'),
     db.from('v_vetting_spend_by_dog').select('*'),
+    db.from('v_intakes').select('*'),
   ]);
   const SP = (spend.data || [])[0] || {};
   const SPD = spendDog.data || [];
+  renderIntakes(intakes.data || []);
 
   DOGS = dogs.data || [];
   const A = apps.data || [], F = fees.data || [], V = vet.data || [];
