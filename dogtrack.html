@@ -1182,14 +1182,18 @@ const topN = (rows, key, n = 6) => {
 
 // ---------- data ----------
 async function load() {
-  const [dogs, vet, apps, fees, people, dons] = await Promise.all([
+  const [dogs, vet, apps, fees, people, dons, spend, spendDog] = await Promise.all([
     db.from('v_all_dogs').select('*'),
     db.from('v_vetting_due').select('*'),
     db.from('applications').select('*').order('applicant_name'),
     db.from('v_adoption_fees').select('*'),
     db.from('people').select('*').order('full_name'),
     db.from('donations').select('amount,given_on'),
+    db.from('v_vetting_spend').select('*'),
+    db.from('v_vetting_spend_by_dog').select('*'),
   ]);
+  const SP = (spend.data || [])[0] || {};
+  const SPD = spendDog.data || [];
 
   DOGS = dogs.data || [];
   const A = apps.data || [], F = fees.data || [], V = vet.data || [];
@@ -1214,17 +1218,47 @@ async function load() {
     ['Fees collected', money(paid), 'good'],
     ['Fees owed', money(owed), owed > 0 ? 'alert' : 'good'],
     ['Vetting due', V.length, overdue > 0 ? 'alert' : ''],
+    ['Spent on vetting', money(SP.total || 0), 'vetspend'],
     ['Donations this month', money(donMonth)],
     ['Donations all time', money(donAll)],
     ['People on file', (people.data || []).length],
     ['Do not adopt', (people.data || []).filter(p => p.do_not_adopt).length, 'alert'],
   ];
   const hero = ['In care', 'Available', 'Gone home', 'Fees owed'];
+  const missing = Number(SP.visits_missing_cost || 0) + Number(SP.procedures_missing_cost || 0);
   $('#stats').innerHTML = tiles.map(([l, n, cls]) => {
     const h = hero.indexOf(l);
-    const style = h === 0 ? 'hero' : h === 3 ? 'hero2' : (cls || '');
-    return `<div class="stat ${style}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+    const vs = cls === 'vetspend';
+    const style = h === 0 ? 'hero' : h === 3 ? 'hero2' : (vs ? '' : (cls || ''));
+    const sub = vs && missing
+      ? `<div class="l" style="color:var(--barn);text-transform:none;letter-spacing:0">
+           ${missing} record${missing === 1 ? '' : 's'} with no cost entered</div>` : '';
+    return `<div class="stat ${style}"${vs ? ' id="vetSpendTile" style="cursor:pointer"' : ''}>
+      <div class="n">${n}</div><div class="l">${l}</div>${sub}</div>`;
   }).join('');
+
+  const vst = document.getElementById('vetSpendTile');
+  if (vst) vst.onclick = () => {
+    const rows = SPD.filter(r => Number(r.spent) > 0 || r.visits_missing_cost > 0);
+    $('#sheetbox').innerHTML = `<button class="close" id="sx">&times;</button>
+      <h2>Spent on vetting</h2>
+      <p style="color:var(--blue);margin-bottom:1rem">
+        Vet visits ${money(SP.visits_total || 0)} &middot; procedures ${money(SP.procedures_total || 0)}
+        &middot; other ${money(SP.expenses_total || 0)}</p>
+      ${missing ? `<p style="color:var(--barn);margin-bottom:1rem">
+        ${missing} vet records have no cost on them yet, so this total is lower than what you have really spent.
+        Open a dog and put the cost on each visit to bring it right.</p>` : ''}
+      <table class="wide"><thead><tr><th>Dog</th><th>Status</th><th class="num">Spent</th><th class="num">No cost</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td><strong>${esc(r.name)}</strong></td>
+        <td>${esc(String(r.status).replace('_', ' '))}</td>
+        <td class="num">${Number(r.spent) ? money(r.spent) : '—'}</td>
+        <td class="num">${r.visits_missing_cost || '—'}</td></tr>`).join('')}</tbody></table>
+      <button id="closes">Close</button>`;
+    $('#sheet').classList.add('on');
+    $('#sheet').scrollTop = 0;
+    $('#sx').addEventListener('click', () => $('#sheet').classList.remove('on'));
+    $('#closes').addEventListener('click', () => $('#sheet').classList.remove('on'));
+  };
 
   monthCols(gone.map(d => d.fee_paid_date || d.adopted_date));
   moneyBar(paid, owed);
