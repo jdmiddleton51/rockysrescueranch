@@ -604,6 +604,67 @@ const VR_GROUPS = [
 ];
 const VR_FIELDS = VR_GROUPS.flatMap(g => g[1]);
 
+// ---------- website box (drives adoptable.html and dogs.html) ----------
+const WEB_STATUSES = [['intake_pending','Intake pending'],['in_care','In care'],['medical_hold','Medical hold'],
+  ['available','Available'],['pending_adoption','Adoption pending'],['foster_to_adopt','Foster to adopt'],
+  ['adopted','Adopted'],['returned','Returned'],['transferred','Transferred'],['deceased','Deceased']];
+function webForm() {
+  const ta = (id, label, rows, hint) => `<label for="${id}">${label}</label>
+    ${hint ? `<div style="font-size:.8rem;color:var(--blue);margin:-.2rem 0 .3rem">${hint}</div>` : ''}
+    <textarea id="${id}" rows="${rows}" style="width:100%;padding:.6rem;border:1px solid var(--line);border-radius:5px;font:inherit;margin-bottom:1rem"></textarea>`;
+  return `
+  <div class="panel" style="margin-top:1.4rem">
+    <h3>Status and website</h3>
+    <p style="font-size:.85rem;color:var(--blue);margin-bottom:1rem">
+      The public site reads this. Available and Adoption pending show on Adoptable Dogs;
+      Adopted moves the dog to They Made It Home. Internal notes above never go public.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 .8rem">
+      <div><label for="w_status">Status</label>
+        <select id="w_status" style="width:100%;padding:.65rem;border:1px solid var(--line);border-radius:5px;font:inherit;margin-bottom:1rem">
+          ${WEB_STATUSES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
+      <div><label for="w_adopted">Adopted on</label><input id="w_adopted" type="date"></div>
+      <div style="display:flex;align-items:center;gap:.5rem;padding-top:1.2rem">
+        <input id="w_listed" type="checkbox" style="width:auto;margin:0"><label for="w_listed" style="margin:0">Show on the website</label></div>
+    </div>
+    <label for="w_vitals">One-line vitals</label>
+    <input id="w_vitals" placeholder="3-year-old male Great Dane · merle · about 120 lb">
+    ${ta('w_blurb', 'Website description', 5, 'What adopters read. Keep it warm and honest.')}
+    ${ta('w_facts', 'Facts', 5, 'One per line, like "Good with kids: Yes". Lines starting Yes show green, No red, Unknown grey.')}
+    <label for="w_detail">Line under the name on They Made It Home</label>
+    <input id="w_detail" placeholder="Fawn Great Dane · Puppy, litter of four">
+    <button class="btn" id="wsave" style="width:auto">Save status and website</button>
+    <div class="msg" id="wmsg"></div>
+  </div>`;
+}
+async function loadWeb(dogId) {
+  const { data, error } = await db.from('dogs')
+    .select('status,website_listed,adopted_date,web_vitals,web_blurb,web_facts,web_detail').eq('id', dogId).single();
+  const m = document.getElementById('wmsg');
+  if (error) { m.textContent = 'Could not load: ' + error.message; m.className = 'msg err'; return; }
+  document.getElementById('w_status').value = data.status || 'in_care';
+  document.getElementById('w_listed').checked = !!data.website_listed;
+  document.getElementById('w_adopted').value = data.adopted_date || '';
+  ['vitals', 'blurb', 'facts', 'detail'].forEach(k => { document.getElementById('w_' + k).value = data['web_' + k] || ''; });
+}
+async function saveWeb(dogId) {
+  const v = id => document.getElementById(id).value.trim() || null;
+  const row = { status: document.getElementById('w_status').value,
+    website_listed: document.getElementById('w_listed').checked,
+    adopted_date: v('w_adopted'), web_vitals: v('w_vitals'), web_blurb: v('w_blurb'),
+    web_facts: v('w_facts'), web_detail: v('w_detail') };
+  if (row.status === 'adopted' && !row.adopted_date) {
+    row.adopted_date = new Date().toLocaleDateString('en-CA');
+    document.getElementById('w_adopted').value = row.adopted_date;
+  }
+  const m = document.getElementById('wmsg'), b = document.getElementById('wsave');
+  b.disabled = true;
+  const { error } = await db.from('dogs').update(row).eq('id', dogId);
+  b.disabled = false;
+  m.textContent = error ? 'Not saved: ' + error.message : 'Saved. The website shows it on the next page load.';
+  m.className = 'msg ' + (error ? 'err' : 'ok');
+  if (!error) { const d = DOGS.find(x => String(x.id) === String(dogId)); if (d) Object.assign(d, row); }
+}
+
 function vrForm() {
   return `
   <div class="panel" style="margin-top:1.4rem">
@@ -889,6 +950,7 @@ function openDog(id) {
         ${row('Paid by', [d.fee_method, d.fee_paid_date].filter(Boolean).join(' · '))}
         ${row('On the website', d.website_listed ? 'yes' : 'no')}
       </dl>
+      ${webForm()}
       ${vrForm()}
       ${docsBlock()}
       <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.6rem 0 .6rem">
@@ -906,6 +968,8 @@ function openDog(id) {
   document.getElementById('dsave').addEventListener('click', () => uploadDoc(d.id, d.name));
   renderFields();
   loadVR(d.id);
+  loadWeb(d.id);
+  document.getElementById('wsave').addEventListener('click', () => saveWeb(d.id));
   loadDocs(d.id);
   dogHistory(d.id);
 }
