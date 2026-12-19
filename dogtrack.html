@@ -409,7 +409,7 @@ const bubble = (text, cls) => {
 $('#fab').addEventListener('click', () => {
   $('#fab').classList.remove('on'); $('#chat').classList.add('on');
   if (!$('#log').children.length) {
-    bubble("Tell me what happened and I'll put it in the records. You can talk, type, or send a photo of the paperwork.", 'it');
+    bubble("Tell me what happened and I'll put it in the records. You can talk, type, or drop in paperwork (PDFs or photos). I keep every file under the dog it belongs to.", 'it');
   }
   $('#said').focus();
 });
@@ -506,6 +506,8 @@ async function ask() {
       : `[File "${p.name}" could not be saved (${st.error}). Read it anyway, and tell the person the file itself wasn't kept.]` });
   }
   content.push({ type: 'text', text: text || 'Here is the paperwork. Read it, file what it shows, and attach it to the dog.' });
+  const failed = content.filter(c => c.type === 'text' && /could not be saved/.test(c.text));
+  if (failed.length) bubble('The file itself could not be saved: ' + failed.map(c => c.text.match(/\((.*)\)\./)?.[1]).join('; '), 'sys');
   wait.textContent = '…';
 
   HISTORY.push({ role: 'user', content });
