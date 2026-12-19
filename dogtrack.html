@@ -1021,7 +1021,7 @@ async function decideIntake(id, approve) {
     }).select('id,name').single();
     if (error) { alert('Could not create ' + n + ': ' + error.message); return; }
     made.push(data);
-    await db.from('vetting_record').insert({ dog_id: data.id, updated_by: 'created at intake' });
+    await db.from('vetting_record').upsert({ dog_id: data.id, updated_by: 'created at intake' }, { onConflict: 'dog_id' });
     if (r.behaviour) {
       await db.from('notes').insert({
         dog_id: data.id, author: await whoAmI(),
@@ -1539,7 +1539,297 @@ async function load() {
     e.preventDefault(); openApplicant(a.dataset.id); }));
   document.querySelectorAll('.openp').forEach(a => a.addEventListener('click', e => {
     e.preventDefault(); openPerson(a.dataset.id); }));
+
+  window.DT = { db, esc, raw, VR_GROUPS, VR_FIELDS, openDog };
+  if (window.renderVetting) window.renderVetting();
 }
+</script>
+<script type="module">
+// DogTrack vetting tab: checklist per dog, calendar, appointments with estimate/cost, record + invoice uploads.
+// Loaded by dogtrack.html. Needs window.DT (set by the page) and the dog_vetting_status view in Supabase.
+(function () {
+  const GONE = ['adopted', 'transferred', 'deceased'];
+  // item -> [given column, due column, suggested days until next due]
+  const ITEMS = {
+    rabies: ['rabies_given', 'rabies_due', 365], dhpp: ['dhpp_given', 'dhpp_due', 365],
+    bordetella: ['bordetella_given', 'bordetella_due', 180], lepto: ['lepto_given', 'lepto_due', 365],
+    heartworm_test: ['heartworm_test_date', 'heartworm_retest_due', 365],
+    heartworm_prevention: ['heartworm_prevention_given', 'heartworm_prevention_due', 30],
+    flea_tick: ['flea_tick_given', 'flea_tick_due', 30], dewormer: ['dewormer_given', 'dewormer_due', 30],
+    fecal: ['fecal_date', null, 0],
+  };
+  const SHOTS = ['rabies', 'dhpp', 'bordetella', 'lepto'];
+  const KINDS = { vaccine: 'Vaccine', heartworm: 'Heartworm', spay_neuter: 'Spay/neuter', recheck: 'Recheck', other: 'Other' };
+  const KC = { vaccine: '#3C7A4B', heartworm: '#C8952A', spay_neuter: '#A8322C', recheck: '#5A5862', other: '#7A4F2D' };
+  const SL = { overdue: 'Overdue', due_soon: 'Due soon', never: 'Needed', done: 'Done', scheduled: 'Scheduled' };
+  let view = 'list', filter = 'all', month = new Date(), S = [], APT = [], DOGS = [];
+
+  const css = document.createElement('style');
+  css.textContent = `
+  .vt-bar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+  .vt-bar button,.vt-bar select{padding:.5rem .9rem;border:1px solid var(--line);background:#fff;border-radius:5px;font:inherit;cursor:pointer}
+  .vt-bar button.on{background:var(--slate);color:#fff;border-color:var(--slate)}
+  .vt-bar .add{background:var(--barn);color:#fff;border-color:var(--barn);margin-left:auto}
+  .vt-sum{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.2rem}
+  .vt-sum span{padding:.35rem .8rem;border-radius:20px;font-weight:700;font-size:.88rem;color:#fff}
+  .vt-dog{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1rem 1.2rem;margin-bottom:1rem}
+  .vt-dog h3{font-family:'Playfair Display',serif;font-size:1.3rem;display:flex;gap:.8rem;align-items:baseline;flex-wrap:wrap}
+  .vt-dog h3 a{font-family:'Source Sans 3',sans-serif;font-size:.85rem;font-weight:400}
+  .vt-apts{margin:.4rem 0 .7rem;display:flex;gap:.5rem;flex-wrap:wrap}
+  .vt-apts a{font-size:.82rem;color:#fff;padding:.15rem .6rem;border-radius:4px;text-decoration:none}
+  .vt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.6rem}
+  .vi{border:1px solid var(--line);border-left:5px solid #9a958c;border-radius:6px;padding:.5rem .7rem;font-size:.86rem}
+  .vi.overdue{border-left-color:#A8322C;background:#FBEFEE}.vi.due_soon{border-left-color:#C8952A;background:#FCF5E4}
+  .vi.done{border-left-color:#3C7A4B}.vi.scheduled{border-left-color:#5A5862}
+  .vi .vl{font-weight:700}.vi .vs{color:var(--blue);margin:.1rem 0 .3rem}
+  .vi button{background:var(--cream);color:var(--wood);padding:.2rem .6rem;border-radius:4px;font-size:.78rem;font-weight:600}
+  .vc-head{display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem}.vc-head h3{font-family:'Playfair Display',serif;min-width:11rem;text-align:center}
+  .vc{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .vc .dh{background:var(--slate);color:#fff;text-align:center;font-size:.75rem;padding:.4rem}
+  .vc .cd{background:#fff;min-height:104px;padding:.25rem;cursor:pointer;overflow:hidden}
+  .vc .cd.o{background:#F4F1EA;color:#999}.vc .cd.t{outline:2px solid var(--gold);outline-offset:-2px}
+  .vc .cd b{font-size:.78rem}
+  .ev{font-size:.7rem;border-radius:3px;padding:.05rem .3rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+  .ev.d{background:#fff;color:var(--wood);border:1px dashed var(--gold)}.ev.d.od{color:#A8322C;border-color:#A8322C;font-weight:700}
+  @media(max-width:620px){.vc .cd{min-height:70px}.ev{font-size:.62rem}}`;
+  document.head.appendChild(css);
+
+  const D = () => window.DT, db = () => D().db;
+  const E = v => D().esc(v), R = v => D().raw(v);
+  const cash = v => v == null || v === '' ? '—' : '$' + Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const iso = d => d.toLocaleDateString('en-CA');
+  const today = () => iso(new Date());
+  const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
+  const who = async () => { const { data: { user } } = await db().auth.getUser(); return user ? user.email : null; };
+  const nameOf = id => (S.find(r => r.dog_id === id) || {}).dog_name || '?';
+  const fmt = s => s ? new Date(s + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: '2-digit' }) : '';
+
+  function sheet(html) {
+    document.getElementById('sheetbox').innerHTML = '<div class="inner">' + html + '<button id="closes">Close</button></div>';
+    const s = document.getElementById('sheet'); s.classList.add('on'); s.scrollTop = 0;
+    document.getElementById('closes').onclick = () => s.classList.remove('on');
+  }
+  const close = () => document.getElementById('sheet').classList.remove('on');
+
+  async function render() {
+    const page = document.getElementById('p-vet');
+    if (!page || !window.DT) return;
+    const nav = document.querySelector('nav.tabs [data-p=vet]'); if (nav) nav.textContent = 'Vetting';
+    const [s, a, d] = await Promise.all([
+      db().from('dog_vetting_status').select('*').order('sort'),
+      db().from('appointments').select('*').eq('side', 'rescue').order('starts_at'),
+      db().from('dogs').select('id,name,status').order('name')]);
+    S = s.data || []; APT = a.data || []; DOGS = (d.data || []).filter(x => !GONE.includes(x.status));
+    draw();
+  }
+
+  function draw() {
+    const page = document.getElementById('p-vet');
+    const inCare = S.filter(r => !GONE.includes(r.dog_status));
+    const n = st => inCare.filter(r => r.status === st).length;
+    page.innerHTML = `
+      <h2>Vetting</h2>
+      <div class="vt-bar">
+        <button data-act="view" data-v="list" class="${view === 'list' ? 'on' : ''}">Checklist</button>
+        <button data-act="view" data-v="cal" class="${view === 'cal' ? 'on' : ''}">Calendar</button>
+        <select data-act="filter"><option value="all">All items</option>
+          ${['overdue', 'due_soon', 'never'].map(k => `<option value="${k}" ${filter === k ? 'selected' : ''}>${SL[k]} only</option>`).join('')}</select>
+        <button class="add" data-act="add">+ Add appointment</button>
+      </div>
+      <div class="vt-sum"><span style="background:#A8322C">${n('overdue')} overdue</span>
+        <span style="background:#C8952A">${n('due_soon')} due in 30 days</span>
+        <span style="background:#7d7a72">${n('never')} still needed</span></div>
+      ${view === 'list' ? list(inCare) : cal(inCare)}`;
+    page.onclick = onClick; page.onchange = e => { if (e.target.dataset.act === 'filter') { filter = e.target.value; draw(); } };
+  }
+
+  function list(inCare) {
+    const ids = [...new Set(inCare.map(r => r.dog_id))];
+    const dogs = ids.map(id => {
+      const rows = inCare.filter(r => r.dog_id === id);
+      return { id, name: rows[0].dog_name, rows, od: rows.filter(r => r.status === 'overdue').length, ds: rows.filter(r => r.status === 'due_soon').length };
+    }).sort((a, b) => b.od - a.od || b.ds - a.ds);
+    const html = dogs.map(d => {
+      const rows = d.rows.filter(r => filter === 'all' || r.status === filter);
+      if (!rows.length) return '';
+      const apts = APT.filter(a => a.dog_id === d.id && !a.done);
+      return `<div class="vt-dog"><h3>${E(d.name)} <a href="#" data-act="dog" data-dog="${d.id}">open file</a></h3>
+        <div class="vt-apts">${apts.map(a => `<a href="#" data-act="appt" data-id="${a.id}" style="background:${KC[a.kind] || KC.other}">
+          ${fmt(iso(new Date(a.starts_at)))} ${E(KINDS[a.kind] || a.title)}${a.estimate != null ? ' · est ' + cash(a.estimate) : ''}</a>`).join('')}</div>
+        <div class="vt-grid">${rows.map(item).join('')}</div></div>`;
+    }).join('');
+    return html || '<p class="empty">Nothing matches.</p>';
+  }
+
+  function item(r) {
+    let txt = SL[r.status];
+    if (r.item === 'spay_neuter') txt = r.status === 'done' ? 'Altered' + (r.given ? ' ' + fmt(r.given) : '') : SL[r.status];
+    else if (r.item === 'microchip') txt = r.note ? E(r.note) + (r.status === 'done' ? ' · registered' : ' · not registered') : 'No chip recorded';
+    else {
+      const bits = [];
+      if (r.given) bits.push('given ' + fmt(r.given));
+      if (r.due) bits.push('due ' + fmt(r.due));
+      if (bits.length) txt += ' · ' + bits.join(' · ');
+    }
+    const btn = ITEMS[r.item] ? `<button data-act="given" data-dog="${r.dog_id}" data-item="${r.item}">Given today</button>`
+      : r.item === 'spay_neuter' ? `<button data-act="spay" data-dog="${r.dog_id}">Set status</button>` : '';
+    return `<div class="vi ${r.status}"><div class="vl">${r.label}</div><div class="vs">${txt}</div>${btn}</div>`;
+  }
+
+  function cal(inCare) {
+    const y = month.getFullYear(), m = month.getMonth();
+    const start = new Date(y, m, 1 - new Date(y, m, 1).getDay());
+    const ev = {};
+    const put = (k, h) => (ev[k] = ev[k] || []).push(h);
+    APT.forEach(a => put(iso(new Date(a.starts_at)), `<div class="ev" data-act="appt" data-id="${a.id}" style="background:${KC[a.kind] || KC.other};${a.done ? 'opacity:.55' : ''}">${new Date(a.starts_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} ${E(nameOf(a.dog_id))} · ${E(KINDS[a.kind] || 'Appt')}</div>`));
+    inCare.filter(r => r.due && (r.status === 'overdue' || r.status === 'due_soon'))
+      .forEach(r => put(r.due, `<div class="ev d ${r.status === 'overdue' ? 'od' : ''}" data-act="dog" data-dog="${r.dog_id}">${r.label} due · ${E(r.dog_name)}</div>`));
+    let cells = '';
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i); const k = iso(d), list = ev[k] || [];
+      cells += `<div class="cd ${d.getMonth() !== m ? 'o' : ''} ${k === today() ? 't' : ''}" data-act="day" data-d="${k}"><b>${d.getDate()}</b>
+        ${list.slice(0, 3).join('')}${list.length > 3 ? `<div class="ev d">+${list.length - 3} more</div>` : ''}</div>`;
+    }
+    return `<div class="vc-head"><button class="vt-bar" style="padding:.4rem .8rem" data-act="mo" data-n="-1">‹</button>
+      <h3>${month.toLocaleString(undefined, { month: 'long', year: 'numeric' })}</h3>
+      <button style="padding:.4rem .8rem" data-act="mo" data-n="1">›</button>
+      <button style="padding:.4rem .8rem" data-act="mo" data-n="0">Today</button></div>
+      <div class="vc">${'SunMonTueWedThuFriSat'.match(/.{3}/g).map(x => `<div class="dh">${x}</div>`).join('')}${cells}</div>
+      <p style="font-size:.8rem;color:var(--blue);margin-top:.5rem">Solid bars are booked appointments. Dashed outlines are shots and tests coming due. Click a day to book.</p>`;
+  }
+
+  function onClick(e) {
+    const t = e.target.closest('[data-act]'); if (!t) return;
+    const a = t.dataset.act; e.preventDefault();
+    if (a === 'view') { view = t.dataset.v; draw(); }
+    else if (a === 'add') addAppt();
+    else if (a === 'day') addAppt(t.dataset.d);
+    else if (a === 'appt') { e.stopPropagation(); apptSheet(Number(t.dataset.id)); }
+    else if (a === 'dog') { e.stopPropagation(); D().openDog(t.dataset.dog); }
+    else if (a === 'given') given(Number(t.dataset.dog), t.dataset.item);
+    else if (a === 'spay') spay(Number(t.dataset.dog));
+    else if (a === 'mo') { const n = Number(t.dataset.n); month = n ? new Date(month.getFullYear(), month.getMonth() + n, 1) : new Date(); draw(); }
+  }
+
+  async function given(dogId, key) {
+    const [g, du, days] = ITEMS[key], label = S.find(r => r.item === key).label, t = today();
+    let due = null;
+    if (du) {
+      const v = prompt(`${label} given today. Next due date (YYYY-MM-DD)? This is a suggestion, change it to whatever your vet says. Clear it for none.`, addDays(t, days));
+      if (v === null) return; due = v.trim() || null;
+      if (due && !okDate(due)) return alert('Please type the date like 2027-03-15.');
+    }
+    const row = { dog_id: dogId, [g]: t, updated_by: await who() }; if (du) row[du] = due;
+    const { error } = await db().from('vetting_record').upsert(row, { onConflict: 'dog_id' });
+    if (error) return alert(error.message);
+    if (SHOTS.includes(key)) await db().from('vaccinations').insert({ dog_id: dogId, vaccine: label, given_date: t, due_date: due });
+    render();
+  }
+
+  async function spay(dogId) {
+    const s = (prompt('Spay/neuter status: altered, scheduled, not_yet, or unknown', 'altered') || '').trim();
+    if (!s) return;
+    if (!['altered', 'scheduled', 'not_yet', 'unknown'].includes(s)) return alert('Type altered, scheduled, not_yet or unknown.');
+    const row = { dog_id: dogId, spay_neuter_status: s, updated_by: await who() };
+    if (s === 'altered') { const d = (prompt('Date it was done (YYYY-MM-DD). Leave blank if unknown.', today()) || '').trim(); if (okDate(d)) row.spay_neuter_date = d; }
+    const { error } = await db().from('vetting_record').upsert(row, { onConflict: 'dog_id' });
+    if (error) return alert(error.message);
+    render();
+  }
+
+  function addAppt(day) {
+    sheet(`<h2>Add appointment</h2>
+      <label for="a_dog">Dog</label><select id="a_dog" style="width:100%;padding:.6rem;margin-bottom:1rem">${DOGS.map(d => `<option value="${d.id}">${E(d.name)}</option>`).join('')}</select>
+      <label for="a_kind">What for</label><select id="a_kind" style="width:100%;padding:.6rem;margin-bottom:1rem">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <label for="a_when">Date and time</label><input id="a_when" type="datetime-local" value="${(day || today())}T09:00">
+      <label for="a_clinic">Clinic</label><input id="a_clinic" type="text">
+      <label for="a_est">Estimate ($)</label><input id="a_est" type="number" step="0.01" min="0">
+      <label for="a_notes">Notes</label><input id="a_notes" type="text">
+      <button class="btn" id="a_save">Save appointment</button><p class="msg" id="a_msg"></p>`);
+    document.getElementById('a_save').onclick = async () => {
+      const dogId = Number(document.getElementById('a_dog').value), kind = document.getElementById('a_kind').value;
+      const when = document.getElementById('a_when').value, est = document.getElementById('a_est').value;
+      if (!when) return (document.getElementById('a_msg').textContent = 'Pick a date and time.');
+      const { error } = await db().from('appointments').insert({
+        side: 'rescue', dog_id: dogId, kind, title: KINDS[kind] + ' - ' + (DOGS.find(d => d.id === dogId) || {}).name,
+        starts_at: new Date(when).toISOString(), clinic: document.getElementById('a_clinic').value.trim() || null,
+        estimate: est === '' ? null : est, notes: document.getElementById('a_notes').value.trim() || null });
+      if (error) return (document.getElementById('a_msg').textContent = error.message);
+      close(); render();
+    };
+  }
+
+  function apptSheet(id) {
+    const a = APT.find(x => x.id === id); if (!a) return;
+    sheet(`<h2>${E(nameOf(a.dog_id))} · ${E(KINDS[a.kind] || a.title)}</h2>
+      <div class="vit">${new Date(a.starts_at).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}${a.clinic ? ' · ' + E(a.clinic) : ''}</div>
+      ${a.notes ? `<p class="story">${E(a.notes)}</p>` : ''}
+      <label for="x_est">Estimate ($)</label><input id="x_est" type="number" step="0.01" value="${R(a.estimate ?? '')}">
+      <label for="x_act">Actual cost ($)</label><input id="x_act" type="number" step="0.01" value="${R(a.actual_cost ?? '')}">
+      <label style="display:flex;gap:.5rem;align-items:center;text-transform:none;font-size:.95rem"><input id="x_done" type="checkbox" style="width:auto;margin:0" ${a.done ? 'checked' : ''}> This visit has happened</label>
+      <button class="btn" id="x_save" style="margin-top:.8rem">Save</button> <p class="msg" id="x_msg"></p>
+      <div class="panel" style="margin-top:1.2rem"><h3>Records and invoices</h3><div id="x_files"><p class="empty">Loading…</p></div>
+        <label for="x_file">Add a file</label><input id="x_file" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.webp">
+        <label for="x_type">What is it?</label><select id="x_type" style="width:100%;padding:.6rem;margin-bottom:1rem"><option value="vet_invoice">Invoice</option><option value="vet_records">Vet records</option></select>
+        <label for="x_amt">Invoice amount ($, optional)</label><input id="x_amt" type="number" step="0.01">
+        <button class="btn" id="x_up">Upload</button><p class="msg" id="x_umsg"></p></div>
+      <button class="linkbtn" id="x_del" style="color:#A8322C">Delete this appointment</button>`);
+    document.getElementById('x_save').onclick = async () => {
+      const v = k => { const x = document.getElementById(k).value; return x === '' ? null : x; };
+      const done = document.getElementById('x_done').checked;
+      const { error } = await db().from('appointments').update({ estimate: v('x_est'), actual_cost: v('x_act'), done }).eq('id', id);
+      if (error) return (document.getElementById('x_msg').textContent = error.message);
+      close(); render();
+    };
+    document.getElementById('x_del').onclick = async () => {
+      if (!confirm('Delete this appointment?')) return;
+      await db().from('appointments').delete().eq('id', id); close(); render();
+    };
+    document.getElementById('x_up').onclick = async () => {
+      const f = document.getElementById('x_file').files[0], m = document.getElementById('x_umsg');
+      if (!f) return (m.textContent = 'Pick a file first.');
+      const path = `appointments/${id}/${Date.now()}_${f.name.replace(/[^A-Za-z0-9._-]/g, '_')}`;
+      m.textContent = 'Uploading…';
+      const up = await db().storage.from('dogdocs').upload(path, f);
+      if (up.error) return (m.textContent = up.error.message);
+      const amt = document.getElementById('x_amt').value;
+      const { error } = await db().from('documents').insert({ dog_id: a.dog_id, appointment_id: id, doc_type: document.getElementById('x_type').value,
+        title: f.name, file_url: path, amount: amt === '' ? null : amt });
+      m.textContent = error ? error.message : 'Added.';
+      document.getElementById('x_file').value = ''; files(id);
+    };
+    files(id);
+  }
+
+  async function files(id) {
+    const { data } = await db().from('documents').select('*').eq('appointment_id', id).order('created_at', { ascending: false });
+    const box = document.getElementById('x_files'); if (!box) return;
+    box.innerHTML = data && data.length ? '<table><tbody>' + data.map(d => `<tr><td><span class="pill">${d.doc_type === 'vet_invoice' ? 'Invoice' : 'Records'}</span></td>
+      <td><a href="#" class="xdl" data-p="${R(d.file_url)}">${E(d.title)}</a></td><td>${d.amount != null ? cash(d.amount) : ''}</td></tr>`).join('') + '</tbody></table>'
+      : '<p class="empty">Nothing attached yet.</p>';
+    box.querySelectorAll('.xdl').forEach(l => l.onclick = async ev => {
+      ev.preventDefault();
+      const { data: s, error } = await db().storage.from('dogdocs').createSignedUrl(l.dataset.p, 300);
+      if (error) return alert(error.message); window.open(s.signedUrl, '_blank');
+    });
+  }
+
+  // Keep the dog's own vetting form in step: drop influenza, add the new prevention dates.
+  window.renderVetting = function () {
+    const g = D().VR_GROUPS;
+    if (g && !g._patched) {
+      g._patched = true;
+      g[1][1] = g[1][1].filter(f => !f[0].startsWith('influenza'));
+      g[2][1].push(['heartworm_prevention_given', 'HW prevention given', 'date'], ['heartworm_prevention_due', 'HW prevention due', 'date'],
+        ['flea_tick_due', 'Flea/tick due', 'date'], ['dewormer_due', 'Dewormer due', 'date']);
+      D().VR_FIELDS.length = 0; g.flatMap(x => x[1]).forEach(f => D().VR_FIELDS.push(f));
+    }
+    render();
+  };
+  if (window.DT) window.renderVetting();
+})();
+
 </script>
 </body>
 </html>
