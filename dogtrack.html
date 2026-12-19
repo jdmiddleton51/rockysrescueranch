@@ -340,7 +340,7 @@
       <textarea id="said" rows="1" placeholder="Chloe got her rabies today, tag 48120…"></textarea>
       <button id="send" title="Send">↑</button>
     </div>
-    <input type="file" id="cfile" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden>
+    <input type="file" id="cfile" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple hidden>
   </div>
 </div>
 
@@ -450,44 +450,63 @@ $('#mic').addEventListener('click', () => {
   $('#mic').classList.add('rec');
 });
 
-// file
-$('#clip').addEventListener('click', () => $('#cfile').click());
-$('#cfile').addEventListener('change', async () => {
-  const f = $('#cfile').files[0];
-  if (!f) return;
-  if (f.size > 4.5 * 1024 * 1024) {
-    $('#attached').textContent = 'That file is too big — keep it under about 4 MB.';
-    $('#cfile').value = ''; return;
+// file(s) — picked with the paperclip or dropped onto the chat
+let PENDING_FILES = [];
+async function addFiles(list) {
+  for (const f of list) {
+    if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)) {
+      $('#attached').textContent = f.name + ' is not a PDF or photo, so it was skipped.'; continue; }
+    if (f.size > 4.5 * 1024 * 1024) {
+      $('#attached').textContent = f.name + ' is too big — keep each file under about 4 MB.'; continue; }
+    const b64 = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1]);
+      r.readAsDataURL(f);
+    });
+    PENDING_FILES.push({ file: f, name: f.name, type: f.type, b64 });
   }
-  const b64 = await new Promise(res => {
-    const r = new FileReader();
-    r.onload = () => res(String(r.result).split(',')[1]);
-    r.readAsDataURL(f);
-  });
-  PENDING = { name: f.name, type: f.type, b64 };
-  $('#attached').textContent = '📎 ' + f.name + ' — attached, say what it is and send.';
+  if (PENDING_FILES.length) $('#attached').textContent = '📎 ' + PENDING_FILES.map(p => p.name).join(', ')
+    + ' — attached. Say which dog if it isn\'t on the paperwork, then send.';
   $('#cfile').value = '';
   $('#said').focus();
-});
+}
+$('#clip').addEventListener('click', () => $('#cfile').click());
+$('#cfile').addEventListener('change', () => addFiles([...$('#cfile').files]));
+$('#chat').addEventListener('dragover', e => { e.preventDefault(); });
+$('#chat').addEventListener('drop', e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
+
+// keep the actual file in Supabase storage so it can be opened and shared later
+async function storeChatFile(p) {
+  const safe = p.name.replace(/[^A-Za-z0-9._-]/g, '_');
+  const path = `inbox/${new Date().toISOString().slice(0,10)}/${Date.now()}_${safe}`;
+  const up = await db.storage.from('dogdocs').upload(path, p.file, { contentType: p.type });
+  return up.error ? { error: up.error.message } : { path };
+}
 
 async function ask() {
   const text = $('#said').value.trim();
-  if (!text && !PENDING) return;
+  const files = PENDING_FILES;
+  if (!text && !files.length) return;
   if (REC) REC.stop();
 
-  const content = [];
-  if (PENDING) {
-    content.push(PENDING.type === 'application/pdf'
-      ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: PENDING.b64 } }
-      : { type: 'image', source: { type: 'base64', media_type: PENDING.type, data: PENDING.b64 } });
-  }
-  content.push({ type: 'text', text: text || 'Here is the paperwork. Read it and file what it shows.' });
-
-  bubble((PENDING ? '📎 ' + PENDING.name + '\n' : '') + (text || '(sent the file)'), 'me');
-  PENDING = null; $('#attached').textContent = '';
+  bubble((files.length ? '📎 ' + files.map(p => p.name).join(', ') + '\n' : '') + (text || '(sent the file)'), 'me');
+  PENDING_FILES = []; $('#attached').textContent = '';
   $('#said').value = ''; $('#said').style.height = 'auto';
   $('#send').disabled = true;
-  const wait = bubble('…', 'sys');
+  const wait = bubble(files.length ? 'Saving the file…' : '…', 'sys');
+
+  const content = [];
+  for (const p of files) {
+    const st = await storeChatFile(p);
+    content.push(p.type === 'application/pdf'
+      ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: p.b64 } }
+      : { type: 'image', source: { type: 'base64', media_type: p.type, data: p.b64 } });
+    content.push({ type: 'text', text: st.path
+      ? `[File "${p.name}" is saved at storage path: ${st.path}. Attach it to the right dog with attach_file.]`
+      : `[File "${p.name}" could not be saved (${st.error}). Read it anyway, and tell the person the file itself wasn't kept.]` });
+  }
+  content.push({ type: 'text', text: text || 'Here is the paperwork. Read it, file what it shows, and attach it to the dog.' });
+  wait.textContent = '…';
 
   HISTORY.push({ role: 'user', content });
 
@@ -504,7 +523,10 @@ async function ask() {
     wait.remove();
     if (out.error) { bubble(out.error, 'it'); HISTORY.pop(); }
     else {
-      HISTORY = out.messages || HISTORY;
+      HISTORY = (out.messages || HISTORY).map(m => (m.role === 'user' && Array.isArray(m.content))
+        ? { ...m, content: m.content.map(c => (c.type === 'document' || c.type === 'image')
+            ? { type: 'text', text: '[a file was here; it has already been read and filed]' } : c) }
+        : m);
       if (out.steps && out.steps.length) bubble('Saved: ' + out.steps.join(', '), 'sys');
       bubble(out.reply || '(nothing came back)', 'it');
       if (out.steps && out.steps.length) load();
@@ -647,6 +669,34 @@ async function saveVR(dogId) {
 }
 
 // ---------- attached files ----------
+async function fileLink(path, seconds) {
+  if (/^https?:/.test(path)) return path;
+  const { data, error } = await db.storage.from('dogdocs').createSignedUrl(path, seconds);
+  if (error) throw error;
+  return data.signedUrl;
+}
+function wireFileLinks(box) {
+  box.querySelectorAll('.fopen').forEach(a => a.addEventListener('click', async e => {
+    e.preventDefault();
+    const w = window.open('', '_blank');
+    try { w.location = await fileLink(a.dataset.path, 3600); }
+    catch (err) { w && w.close(); alert('Could not open that file: ' + err.message); }
+  }));
+  box.querySelectorAll('.fshare').forEach(b => b.addEventListener('click', async e => {
+    e.preventDefault();
+    try {
+      const url = await fileLink(b.dataset.path, 7 * 24 * 3600);   // link works for 7 days
+      if (navigator.share) { await navigator.share({ title: b.dataset.title, url }); return; }
+      await navigator.clipboard.writeText(url);
+      b.textContent = 'Link copied'; setTimeout(() => b.textContent = 'Share', 2500);
+    } catch (err) { if (err.name !== 'AbortError') alert('Could not share that file: ' + err.message); }
+  }));
+}
+const fileCells = d => d.file_url
+  ? `<a href="#" class="fopen" data-path="${raw(d.file_url)}">${esc(d.title || 'File')}</a>`
+  : `${esc(d.title || 'File')} <span class="pill red" title="Only the details were recorded. Drop the file into the chat again to keep it.">file not saved</span>`;
+const shareCell = d => d.file_url
+  ? `<button class="btn fshare" style="padding:.2rem .6rem;font-size:.8rem" data-path="${raw(d.file_url)}" data-title="${raw(d.title || 'File')}">Share</button>` : '';
 function docsBlock() {
   return `
   <div class="panel" style="margin-top:1.4rem">
@@ -669,16 +719,11 @@ async function loadDocs(dogId) {
   if (!data || !data.length) { box.innerHTML = '<p class="empty">No files attached yet.</p>'; return; }
   box.innerHTML = '<table><tbody>' + data.map(d => `
     <tr><td style="white-space:nowrap">${esc(String(d.created_at).slice(0,10))}</td>
-      <td><a href="#" class="dl" data-path="${raw(d.file_url)}">${esc(d.title || d.file_url)}</a></td>
-      <td>${d.doc_type ? `<span class="pill">${esc(d.doc_type)}</span>` : ''}</td></tr>`).join('')
+      <td>${fileCells(d)}</td>
+      <td>${d.doc_type ? `<span class="pill">${esc(d.doc_type)}</span>` : ''}</td>
+      <td>${shareCell(d)}</td></tr>`).join('')
     + '</tbody></table>';
-  box.querySelectorAll('.dl').forEach(a => a.addEventListener('click', async e => {
-    e.preventDefault();
-    const { data: sig, error } = await db.storage.from('dogdocs')
-      .createSignedUrl(a.dataset.path, 300);
-    if (error) { alert('Could not open that file: ' + error.message); return; }
-    window.open(sig.signedUrl, '_blank');
-  }));
+  wireFileLinks(box);
 }
 
 async function uploadDoc(dogId, dogName) {
@@ -1124,16 +1169,11 @@ async function loadFiles(kind, id) {
         <tr><td style="white-space:nowrap">${esc(String(d.created_at).slice(0,10))}</td>
         <td>${REQ_LABEL[d.doc_type] ? `<span class="pill green">${esc(REQ_LABEL[d.doc_type])}</span>`
              : d.doc_type ? `<span class="pill">${esc(d.doc_type)}</span>` : ''}</td>
-        <td><a href="#" class="pdl" data-path="${raw(d.file_url)}">${esc(d.title || d.file_url)}</a></td>
+        <td>${fileCells(d)}</td>
+        <td>${shareCell(d)}</td>
         </tr>`).join('') + '</tbody></table>'
     : '<p class="empty">No files yet.</p>';
-  box.querySelectorAll('.pdl').forEach(a => a.addEventListener('click', async e => {
-    e.preventDefault();
-    if (/^https?:/.test(a.dataset.path)) { window.open(a.dataset.path, '_blank'); return; }
-    const { data: sig, error } = await db.storage.from('dogdocs').createSignedUrl(a.dataset.path, 300);
-    if (error) { alert('Could not open that file: ' + error.message); return; }
-    window.open(sig.signedUrl, '_blank');
-  }));
+  wireFileLinks(box);
 
   const chk = document.getElementById('pcheck');
   if (chk) {
