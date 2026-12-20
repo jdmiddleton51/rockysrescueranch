@@ -269,7 +269,7 @@
     <button data-p="dash" class="on">Dashboard</button>
     <button data-p="dogs">Dogs</button>
     <button data-p="intakes">Intakes <span id="intakeBadge" class="badge-n"></span></button>
-    <button data-p="vet" style="display:none">Vetting due</button><!-- hidden: vetting now lives on each dog's card -->
+    <button data-p="vet">Vetting due</button>
     <button data-p="apps">Applications</button>
     <button data-p="fees">Fees</button>
     <button data-p="people">People</button>
@@ -567,7 +567,7 @@ const statusPill = s => s === 'available' ? `<span class="pill green">available<
 
 // heartworm-positive dogs get a red flag next to their name (from the Vetting tab's heartworm status)
 let HWPOS = new Set();
-const hwTag = id => HWPOS.has(String(id)) ? '<span class="hw-tag">&#9888; HEARTWORM +</span>' : '';
+const hwTag = id => HWPOS.has(String(id)) ? '<span class="hw-tag">&#9888; Heartworm positive</span>' : '';
 async function loadHWPos() {
   const { data } = await db.from('vetting_record').select('dog_id').eq('heartworm_status', 'positive');
   HWPOS = new Set((data || []).map(x => String(x.dog_id)));
