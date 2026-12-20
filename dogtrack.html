@@ -933,6 +933,7 @@ function openDog(id) {
       <div class="dtabs" role="tablist">
         <button role="tab" class="on" data-pane="dpmain">${esc(d.name)}</button>
         <button role="tab" data-pane="dpvet">Vetting</button>
+        <button role="tab" data-pane="dpappt">Appointments</button>
       </div>
       <div id="dpmain">
       <h2>${esc(d.name)}</h2>
@@ -967,9 +968,9 @@ function openDog(id) {
       ${addForm(d.id, d.name)}
       </div>
       <div id="dpvet" style="display:none">
-        <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:.2rem 0 .7rem">Vetting</h3>
         <div id="vetpane"></div>
-        <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.8rem 0 .7rem">Appointments</h3>
+      </div>
+      <div id="dpappt" style="display:none">
         <div id="apptpane"></div>
       </div>
       <button id="closes">Close</button>
@@ -979,7 +980,7 @@ function openDog(id) {
   $('#closes').addEventListener('click', () => $('#sheet').classList.remove('on'));
   document.querySelectorAll('#sheetbox .dtabs button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#sheetbox .dtabs button').forEach(x => x.classList.toggle('on', x === b));
-    ['dpmain', 'dpvet'].forEach(id => { document.getElementById(id).style.display = id === b.dataset.pane ? '' : 'none'; });
+    ['dpmain', 'dpvet', 'dpappt'].forEach(id => { document.getElementById(id).style.display = id === b.dataset.pane ? '' : 'none'; });
   }));
   document.getElementById('fkind').addEventListener('change', renderFields);
   document.getElementById('fsave').addEventListener('click', saveForm);
