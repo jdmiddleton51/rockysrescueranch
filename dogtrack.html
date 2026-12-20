@@ -565,17 +565,19 @@ const statusPill = s => s === 'available' ? `<span class="pill green">available<
   : s === 'returned' || s === 'medical_hold' ? `<span class="pill red">${nice(s)}</span>`
   : `<span class="pill">${nice(s)}</span>`;
 
-// heartworm-positive dogs get a red flag next to their name (from the Vetting tab's heartworm status)
-let HWPOS = new Set();
-const hwTag = id => HWPOS.has(String(id)) ? '<span class="hw-tag">&#9888; Heartworm positive</span>' : '';
+// heartworm-positive dogs get a red flag next to their name on their own page (not on the list cards)
+let HWPOS = new Map();
+const hwDate = s => s ? new Date(s + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const hwTag = id => {
+  const r = HWPOS.get(String(id)); if (!r) return '';
+  const bits = ['&#9888; Heartworm positive'];
+  if (r.heartworm_test_date) bits.push('tested ' + hwDate(r.heartworm_test_date));
+  if (r.heartworm_retest_due) bits.push('retest due ' + hwDate(r.heartworm_retest_due));
+  return '<span class="hw-tag">' + bits.join(' · ') + '</span>';
+};
 async function loadHWPos() {
-  const { data } = await db.from('vetting_record').select('dog_id').eq('heartworm_status', 'positive');
-  HWPOS = new Set((data || []).map(x => String(x.dog_id)));
-  document.querySelectorAll('.dogcard').forEach(c => {
-    const nm = c.querySelector('.nm'), has = nm && nm.querySelector('.hw-tag'), pos = HWPOS.has(String(c.dataset.id));
-    if (nm && pos && !has) nm.insertAdjacentHTML('beforeend', hwTag(c.dataset.id));
-    if (has && !pos) has.remove();
-  });
+  const { data } = await db.from('vetting_record').select('dog_id,heartworm_test_date,heartworm_retest_due').eq('heartworm_status', 'positive');
+  HWPOS = new Map((data || []).map(x => [String(x.dog_id), x]));
 }
 window.loadHW = loadHWPos;
 
@@ -587,7 +589,7 @@ function dogCards(el, list) {
       ${d.photo_url ? `<img class="ph" src="${raw(d.photo_url)}" alt="${raw(d.name)}">`
                     : `<div class="noph">${raw((d.name||'?')[0])}</div>`}
       <div class="b">
-        <div class="nm">${esc(d.name)}${hwTag(d.id)}</div>
+        <div class="nm">${esc(d.name)}</div>
         <div class="mt">${esc(d.breed)}${d.age_estimate ? ' · ' + esc(d.age_estimate) : ''}</div>
         ${statusPill(d.status)}
         ${Number(d.fee_owed) > 0 && d.status === 'adopted'
