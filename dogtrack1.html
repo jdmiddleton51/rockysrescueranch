@@ -822,9 +822,10 @@ function openDog(id) {
       <div class="vit">${vit}${d.former_names ? ' · formerly ' + esc(d.former_names) : ''}</div>
       ${statusPill(d.status)}
       <div id="hwbanner"></div>
+      <button id="histbtn" style="margin-top:.8rem;padding:.5rem 1rem;border:1px solid var(--barn);background:#fff;color:var(--barn);border-radius:5px;font:inherit;font-weight:600;cursor:pointer">Medical history for adopter (print / PDF)</button>
       ${d.backstory ? `<p class="story" style="margin-top:1rem">${esc(d.backstory)}</p>` : ''}
       ${d.bio ? `<p class="story">${esc(d.bio)}</p>` : ''}
-      <div class="dtabs"><button class="on" data-tab="overview">Overview</button><button data-tab="vetting">Vetting</button><button data-tab="meds">Medications</button><button data-tab="files">Files</button><button data-tab="history">History &amp; notes</button></div>
+      <div class="dtabs"><button class="on" data-tab="overview">Overview</button><button data-tab="vetting">Vetting</button><button data-tab="appts">Appointments</button><button data-tab="meds">Medications</button><button data-tab="files">Files</button><button data-tab="history">History &amp; notes</button></div>
       <div class="dpane on" data-pane="overview">
       <dl>
         ${row('Intake', [d.intake_date, d.intake_source].filter(Boolean).join(' · '))}
@@ -847,6 +848,7 @@ function openDog(id) {
       </dl>
       </div>
       <div class="dpane" data-pane="vetting"><div id="vetpane"></div></div>
+      <div class="dpane" data-pane="appts"><div id="apptpane"></div></div>
       <div class="dpane" data-pane="meds"><div id="medpane"></div></div>
       <div class="dpane" data-pane="files">${docsBlock()}</div>
       <div class="dpane" data-pane="history">
@@ -867,8 +869,10 @@ function openDog(id) {
   }));
   document.getElementById('dsave').addEventListener('click', () => uploadDoc(d.id, d.name));
   renderFields();
+  document.getElementById('histbtn').addEventListener('click', () => window.dogReport && window.dogReport(d.id));
   if (window.dogVetting) window.dogVetting(d.id);
   if (window.dogMeds) window.dogMeds(d.id);
+  if (window.dogAppts) window.dogAppts(d.id);
   loadDocs(d.id);
   dogHistory(d.id);
 }
@@ -2025,6 +2029,115 @@ async function load() {
       if (res.error) return say(res.error.message, false);
       await window.dogMeds(dogId); say('Saved.', true);
     }
+  };
+
+
+  // ---------- printable medical history to give to adopters ----------
+  window.dogReport = async function (dogId) {
+    const w = window.open('', '_blank');
+    if (!w) return alert('Your browser blocked the new window. Allow pop-ups for this site and try again.');
+    w.document.write('<p style="font-family:sans-serif;padding:2rem">Building the history…</p>');
+    const q = (t, o) => db().from(t).select('*').eq(t === 'dogs' ? 'id' : 'dog_id', dogId).order(o, { ascending: false });
+    const [dg, vr, vac, vv, hw, pr, md] = await Promise.all([
+      db().from('dogs').select('*').eq('id', dogId).maybeSingle(),
+      db().from('vetting_record').select('*').eq('dog_id', dogId).maybeSingle(),
+      q('vaccinations', 'given_date'), q('vet_visits', 'visit_date'), q('heartworm_tests', 'test_date'),
+      q('procedures', 'procedure_date'), q('medications', 'start_date')]);
+    const d = dg.data || {}, r = vr.data || {};
+    const ld = s => s ? new Date(s + 'T12:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+    const c = v => v == null || v === '' ? '' : E(v);
+    const tbl = (head, rows) => rows.length ? `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr>${x.map(y => `<td>${y}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="none">None on file.</p>';
+    const vit = [d.breed, d.sex, d.age_estimate, d.color, d.weight_lb ? d.weight_lb + ' lb' : ''].filter(Boolean).map(E).join(' · ');
+    const upToDate = [
+      ['Rabies', r.rabies_given, r.rabies_due, r.rabies_tag ? 'Tag ' + r.rabies_tag : ''],
+      ['DHPP (distemper/parvo)', r.dhpp_given, r.dhpp_due, ''],
+      ['Bordetella', r.bordetella_given, r.bordetella_due, ''],
+      ['Leptospirosis', r.lepto_given, r.lepto_due, ''],
+      ['Heartworm prevention', r.heartworm_prevention_given, r.heartworm_prevention_due, r.heartworm_prevention || ''],
+      ['Flea and tick', r.flea_tick_given, r.flea_tick_due, ''],
+      ['Dewormer', r.dewormer_given, r.dewormer_due, ''],
+    ].filter(x => x[1] || x[2]).map(x => [E(x[0]), c(ld(x[1])), c(ld(x[2])), c(x[3])]);
+    const sn = { altered: 'Spayed/neutered' + (r.spay_neuter_date ? ' on ' + ld(r.spay_neuter_date) : ''), scheduled: 'Scheduled', not_yet: 'Not yet spayed/neutered', unknown: 'Not recorded' }[r.spay_neuter_status || 'unknown'];
+    const hwLine = r.heartworm_status === 'positive' ? '<div class="hw"><b>HEARTWORM POSITIVE.</b> ' + (r.heartworm_test_date ? 'Tested ' + E(ld(r.heartworm_test_date)) + '. ' : '') + (r.heartworm_retest_due ? 'Retest due ' + E(ld(r.heartworm_retest_due)) + '. ' : '') + (r.heartworm_result ? E(r.heartworm_result) : '') + '</div>'
+      : r.heartworm_status === 'negative' ? '<p>Heartworm: <b>negative</b>' + (r.heartworm_test_date ? ' (tested ' + E(ld(r.heartworm_test_date)) + ')' : '') + '.</p>' : '';
+    const chip = r.microchip ? `Microchip: ${E(r.microchip)}${r.microchip_brand ? ' (' + E(r.microchip_brand) + ')' : ''}${r.microchip_registered ? ', registered to Rockys Rescue Ranch' : ''}` : '';
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${E(d.name)} medical history</title><style>
+      body{font-family:Georgia,'Times New Roman',serif;color:#2E2D32;max-width:780px;margin:0 auto;padding:2rem 1.5rem;line-height:1.45}
+      h1{font-size:1.9rem;margin:0}h2{font-size:1.05rem;text-transform:uppercase;letter-spacing:.06em;color:#7A4F2D;border-bottom:1px solid #ddd;padding-bottom:.25rem;margin:1.6rem 0 .6rem}
+      .org{color:#A8322C;font-weight:bold;letter-spacing:.05em;font-size:.85rem;text-transform:uppercase}
+      .sub{color:#5A5862;margin:.2rem 0}table{width:100%;border-collapse:collapse;font-size:.9rem}
+      th{text-align:left;background:#F5EFE0;padding:.4rem .5rem;border:1px solid #ddd}td{padding:.4rem .5rem;border:1px solid #ddd;vertical-align:top}
+      .hw{background:#A8322C;color:#fff;padding:.7rem 1rem;border-radius:6px;margin:1rem 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .none{color:#888;font-style:italic}.foot{margin-top:2rem;font-size:.8rem;color:#777;border-top:1px solid #ddd;padding-top:.6rem}
+      button{background:#A8322C;color:#fff;border:none;padding:.6rem 1.2rem;border-radius:5px;font-size:1rem;cursor:pointer;margin-bottom:1rem}
+      @media print{button{display:none}body{padding:0}}</style></head><body>
+      <button onclick="window.print()">Print or save as PDF</button>
+      <div class="org">Rockys Rescue Ranch</div><h1>${E(d.name)}</h1><div class="sub">Medical history</div>
+      <div class="sub">${vit}</div>${d.intake_date ? `<div class="sub">With the rescue since ${E(ld(d.intake_date))}</div>` : ''}${chip ? `<div class="sub">${chip}</div>` : ''}
+      ${hwLine}
+      <h2>Vaccines and preventives</h2>${tbl(['Item', 'Last given', 'Next due', 'Details'], upToDate)}
+      <h2>Spay / neuter</h2><p>${E(sn)}${r.spay_neuter_clinic ? ' · ' + E(r.spay_neuter_clinic) : ''}</p>
+      <h2>Vaccination record</h2>${tbl(['Date', 'Vaccine', 'Clinic', 'Next due'], (vac.data || []).map(x => [c(ld(x.given_date)), c(x.vaccine), c(x.clinic), c(ld(x.due_date))]))}
+      <h2>Heartworm tests</h2>${tbl(['Date', 'Result', 'Retest due', 'Notes'], (hw.data || []).map(x => [c(ld(x.test_date)), c(x.result), c(ld(x.retest_due)), c(x.notes)]))}
+      <h2>Vet visits</h2>${tbl(['Date', 'Clinic', 'Reason', 'Findings'], (vv.data || []).map(x => [c(ld(x.visit_date)), c(x.clinic), c(x.reason), c(x.findings)]))}
+      <h2>Procedures</h2>${tbl(['Date', 'Procedure', 'Clinic', 'Status'], (pr.data || []).map(x => [c(ld(x.procedure_date || x.scheduled_date)), c(x.procedure), c(x.clinic), x.completed ? 'Done' : 'Scheduled']))}
+      <h2>Medications</h2>${tbl(['Medication', 'Dose', 'How often', 'Started', 'Status'], (md.data || []).map(x => [c(x.medication), c(x.dose), c(x.frequency), c(ld(x.start_date)), x.active === false ? 'Stopped' + (x.end_date ? ' ' + E(ld(x.end_date)) : '') : 'Current']))}
+      <div class="foot">Prepared ${E(ld(today()))} by Rockys Rescue Ranch from our records. Please share this with your veterinarian.</div></body></html>`;
+    w.document.open(); w.document.write(html); w.document.close();
+  };
+
+
+  // ---------- Appointments tab on a dog's page (saves to the same calendar) ----------
+  window.dogAppts = async function (dogId) {
+    const pane = document.getElementById('apptpane'); if (!pane) return;
+    const { data, error } = await db().from('appointments').select('*').eq('dog_id', dogId).eq('side', 'rescue').order('starts_at');
+    if (error) { pane.innerHTML = `<p class="msg err">${E(error.message)}</p>`; return; }
+    const all = data || [], up = all.filter(a => !a.done), past = all.filter(a => a.done).reverse();
+    const nowMs = Date.now();
+    const when = a => new Date(a.starts_at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const chip = a => a.done ? '<span class="dv-chip done">Done</span>' : new Date(a.starts_at).getTime() < nowMs - 86400000 ? '<span class="dv-chip overdue">Past, not marked done</span>' : iso(new Date(a.starts_at)) === today() ? '<span class="dv-chip due_soon">Today</span>' : '<span class="dv-chip scheduled">Upcoming</span>';
+    const row = a => `<tr><th>${when(a)}</th><td>${E(KINDS[a.kind] || a.title || '')}</td><td>${E(a.clinic || '—')}</td><td>${chip(a)}</td>
+      <td>${a.estimate != null ? cash(a.estimate) : '—'}</td><td>${a.actual_cost != null ? cash(a.actual_cost) : '—'}</td><td class="dv-det">${E(a.notes || '')}</td>
+      <td><button class="dv-edit" data-ap="open" data-id="${a.id}">Details, costs &amp; records</button></td></tr>`;
+    const head = '<thead><tr><th>When</th><th>What for</th><th>Clinic</th><th>Status</th><th>Estimate</th><th>Actual</th><th>Notes</th><th></th></tr></thead>';
+    pane.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem"><div class="dv-sum" style="margin:0"><span style="background:#5A5862">${up.length} pending</span></div>
+        <button class="dv-save" data-ap="add">+ Add appointment</button></div>
+      <div id="apform"></div>
+      ${up.length ? `<div class="g-wrap"><table class="dv-tbl">${head}<tbody>${up.map(row).join('')}</tbody></table></div>` : '<p class="empty">No pending appointments.</p>'}
+      ${past.length ? `<h4 style="margin:1.2rem 0 .4rem;color:var(--blue)">Past appointments</h4><div class="g-wrap"><table class="dv-tbl">${head}<tbody>${past.map(row).join('')}</tbody></table></div>` : ''}
+      <p style="font-size:.8rem;color:var(--blue);margin-top:.6rem">Appointments you add here show on the Vetting calendar automatically.</p><p class="msg" id="apmsg"></p>`;
+    const say = (t, ok) => { const m = document.getElementById('apmsg'); if (m) { m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); } };
+
+    pane.onclick = async e => {
+      const b = e.target.closest('[data-ap]'); if (!b) return;
+      const k = b.dataset.ap;
+      if (k === 'open') { await render(); return apptSheet(Number(b.dataset.id)); }
+      if (k === 'cancel') return (document.getElementById('apform').innerHTML = '');
+      if (k === 'add') {
+        document.getElementById('apform').innerHTML = `<div class="dv-form" style="background:#FAF8F3;border:1px solid var(--line);border-radius:8px;padding:1rem;margin:.8rem 0"><b>Add an appointment</b>
+          <div class="dv-fields" style="margin-top:.6rem">
+            <div><label for="ap_kind">What for</label><select id="ap_kind">${Object.entries(KINDS).map(([k2, v]) => `<option value="${k2}">${v}</option>`).join('')}</select></div>
+            <div><label for="ap_when">Date and time</label><input id="ap_when" type="datetime-local" value="${today()}T09:00"></div>
+            <div><label for="ap_clinic">Clinic</label><input id="ap_clinic" type="text"></div>
+            <div><label for="ap_est">Estimate ($)</label><input id="ap_est" type="number" step="0.01" min="0"></div>
+            <div style="grid-column:1/-1"><label for="ap_notes">Notes</label><input id="ap_notes" type="text"></div></div>
+          <div style="margin-top:.7rem;display:flex;gap:.6rem"><button class="dv-save" data-ap="save">Save appointment</button><button class="dv-cancel" data-ap="cancel">Cancel</button></div></div>`;
+        return;
+      }
+      if (k === 'save') {
+        const kind = document.getElementById('ap_kind').value, w = document.getElementById('ap_when').value, est = document.getElementById('ap_est').value;
+        if (!w) return say('Pick a date and time.', false);
+        const nm = ((await db().from('dogs').select('name').eq('id', dogId).maybeSingle()).data || {}).name || '';
+        const { error } = await db().from('appointments').insert({
+          side: 'rescue', dog_id: dogId, kind, title: KINDS[kind] + ' - ' + nm, starts_at: new Date(w).toISOString(),
+          clinic: document.getElementById('ap_clinic').value.trim() || null, estimate: est === '' ? null : est,
+          notes: document.getElementById('ap_notes').value.trim() || null });
+        if (error) return say(error.message, false);
+        await render(); await window.dogAppts(dogId); if (window.dogVetting) window.dogVetting(dogId);
+        say('Saved. It is now on the calendar.', true);
+      }
+    };
   };
 
 })();
