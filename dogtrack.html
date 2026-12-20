@@ -1003,7 +1003,7 @@ function openDog(id) {
       <dl>
         ${row('Intake', [d.intake_date, d.intake_source].filter(Boolean).join(' · '))}
         ${row('Surrendered by', d.surrendered_by_name)}
-        ${row('Microchip', d.microchip ? d.microchip + (d.microchip_registered ? ' (registered)' : ' (NOT registered)') : null)}
+        ${row('Microchip', d.microchip ? d.microchip + (d.microchip_registered ? ' (registered)' : ' (NOT registered)') : 'None on file yet. Add it on the Vetting tab, Microchip line, Edit.')}
         ${row('Medical', d.medical_summary)}
         ${row('Training', d.training)}
         ${row('With dogs', d.good_with_dogs)}
