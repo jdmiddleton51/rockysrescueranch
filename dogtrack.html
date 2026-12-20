@@ -143,6 +143,8 @@
   .dtabs button{background:none;padding:.6rem 1.2rem;font-size:1.05rem;font-weight:700;color:var(--blue);
                 border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:0}
   .dtabs button.on{color:var(--slate);border-bottom-color:var(--barn)}
+  .hw-tag{background:#A8322C;color:#fff;border-radius:4px;padding:.05rem .4rem;font-size:.72rem;font-weight:700;
+          margin-left:.4rem;white-space:nowrap;vertical-align:middle;font-family:'Source Sans 3',sans-serif;letter-spacing:.03em}
   #closes{background:var(--slate);color:var(--cream);padding:.5rem 1.1rem;border-radius:5px;
           font-size:.9rem;margin-top:1.4rem}
   /* ask claude */
@@ -563,6 +565,20 @@ const statusPill = s => s === 'available' ? `<span class="pill green">available<
   : s === 'returned' || s === 'medical_hold' ? `<span class="pill red">${nice(s)}</span>`
   : `<span class="pill">${nice(s)}</span>`;
 
+// heartworm-positive dogs get a red flag next to their name (from the Vetting tab's heartworm status)
+let HWPOS = new Set();
+const hwTag = id => HWPOS.has(String(id)) ? '<span class="hw-tag">&#9888; HEARTWORM +</span>' : '';
+async function loadHWPos() {
+  const { data } = await db.from('vetting_record').select('dog_id').eq('heartworm_status', 'positive');
+  HWPOS = new Set((data || []).map(x => String(x.dog_id)));
+  document.querySelectorAll('.dogcard').forEach(c => {
+    const nm = c.querySelector('.nm'), has = nm && nm.querySelector('.hw-tag'), pos = HWPOS.has(String(c.dataset.id));
+    if (nm && pos && !has) nm.insertAdjacentHTML('beforeend', hwTag(c.dataset.id));
+    if (has && !pos) has.remove();
+  });
+}
+window.loadHW = loadHWPos;
+
 function dogCards(el, list) {
   const box = $(el);
   if (!list.length) { box.innerHTML = '<p class="empty">None.</p>'; return; }
@@ -571,7 +587,7 @@ function dogCards(el, list) {
       ${d.photo_url ? `<img class="ph" src="${raw(d.photo_url)}" alt="${raw(d.name)}">`
                     : `<div class="noph">${raw((d.name||'?')[0])}</div>`}
       <div class="b">
-        <div class="nm">${esc(d.name)}</div>
+        <div class="nm">${esc(d.name)}${hwTag(d.id)}</div>
         <div class="mt">${esc(d.breed)}${d.age_estimate ? ' · ' + esc(d.age_estimate) : ''}</div>
         ${statusPill(d.status)}
         ${Number(d.fee_owed) > 0 && d.status === 'adopted'
@@ -580,6 +596,7 @@ function dogCards(el, list) {
     </button>`).join('');
   box.querySelectorAll('.dogcard').forEach(c =>
     c.addEventListener('click', () => openDog(c.dataset.id)));
+  loadHWPos();
 }
 
 function row(label, value) {
@@ -976,7 +993,7 @@ function openDog(id) {
         <button role="tab" data-pane="dpappt">Appointments</button>
       </div>
       <div id="dpmain">
-      <h2>${esc(d.name)}</h2>
+      <h2>${esc(d.name)}${hwTag(d.id)}</h2>
       <div class="vit">${vit}${d.former_names ? ' · formerly ' + esc(d.former_names) : ''}</div>
       ${statusPill(d.status)}
       ${d.backstory ? `<p class="story" style="margin-top:1rem">${esc(d.backstory)}</p>` : ''}
