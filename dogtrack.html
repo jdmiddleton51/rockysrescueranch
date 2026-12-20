@@ -872,6 +872,46 @@ async function dogHistory(id) {
     : '<p class="empty">No medical history recorded yet.</p>';
 }
 
+// ---------- notes: where the dog is, who we talked to, and when ----------
+const STAFF_NAMES = { jd: 'JD', nicole: 'Nicole', angella: 'Angella', eilleen: 'Eilleen' };
+const noteWho = a => a ? (STAFF_NAMES[String(a).split('@')[0].toLowerCase()] || String(a).split('@')[0]) : '';
+function notesBlock(dogName) {
+  return `
+  <div class="panel" style="margin-top:1.4rem">
+    <h3>Notes</h3>
+    <p style="font-size:.85rem;color:var(--blue);margin-bottom:.8rem">
+      Where ${esc(dogName)} is, who you talked to, what was agreed. Everyone on the team sees these.</p>
+    <textarea id="nbody" rows="3" placeholder="e.g. Went to Erica on Friday for a 2-week foster to adopt."
+      style="width:100%;padding:.6rem;border:1px solid var(--line);border-radius:5px;font-family:inherit;font-size:1rem;margin-bottom:.6rem"></textarea>
+    <button class="btn" id="nsave" style="width:auto">Save note</button>
+    <p class="msg" id="nmsg"></p>
+    <div id="notelist" style="margin-top:.8rem"><p class="empty">Loading…</p></div>
+  </div>`;
+}
+async function loadDogNotes(dogId) {
+  const box = document.getElementById('notelist'); if (!box) return;
+  const { data, error } = await db.from('notes').select('*').eq('dog_id', dogId).order('created_at', { ascending: false });
+  if (error) { box.innerHTML = `<p class="msg err">${esc(error.message)}</p>`; return; }
+  box.innerHTML = (data || []).length ? data.map(n => {
+    const when = new Date(n.created_at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return `<div style="border-top:1px solid var(--line);padding:.7rem 0">
+      <div style="font-size:.8rem;color:var(--blue);font-weight:600">${esc(when)}${n.author ? ' · ' + esc(noteWho(n.author)) : ''}</div>
+      <div style="white-space:pre-wrap;font-size:.97rem;margin-top:.2rem">${esc(n.body)}</div></div>`;
+  }).join('') : '<p class="empty">No notes yet.</p>';
+}
+async function saveNote(dogId) {
+  const body = document.getElementById('nbody').value.trim(), m = document.getElementById('nmsg'), b = document.getElementById('nsave');
+  if (!body) { m.textContent = 'Type a note first.'; m.className = 'msg err'; return; }
+  const { data: { user } } = await db.auth.getUser();
+  b.disabled = true;
+  const { error } = await db.from('notes').insert({ dog_id: dogId, body, author: user ? user.email : null });
+  b.disabled = false;
+  if (error) { m.textContent = 'Not saved: ' + error.message; m.className = 'msg err'; return; }
+  document.getElementById('nbody').value = '';
+  m.textContent = 'Note saved.'; m.className = 'msg ok';
+  loadDogNotes(dogId); dogHistory(dogId);
+}
+
 function addForm(dogId, dogName) {
   const sel = Object.keys(FORMS).map(k => `<option>${k}</option>`).join('');
   return `
@@ -960,12 +1000,12 @@ function openDog(id) {
         ${row('Paid by', [d.fee_method, d.fee_paid_date].filter(Boolean).join(' · '))}
         ${row('On the website', d.website_listed ? 'yes' : 'no')}
       </dl>
+      ${notesBlock(d.name)}
       ${webForm()}
       ${docsBlock()}
       <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.6rem 0 .6rem">
         Everything on file, newest first</h3>
       <div class="wrap" id="hist"><p class="empty">Loading…</p></div>
-      ${addForm(d.id, d.name)}
       </div>
       <div id="dpvet" style="display:none">
         <button id="histbtn" class="dv-edit" style="margin-bottom:1rem;border-color:var(--barn);color:var(--barn);padding:.5rem 1rem;font-size:.9rem">Medical history for adopter (print / PDF)</button>
@@ -985,10 +1025,9 @@ function openDog(id) {
     document.querySelectorAll('#sheetbox .dtabs button').forEach(x => x.classList.toggle('on', x === b));
     ['dpmain', 'dpvet', 'dpappt'].forEach(id => { document.getElementById(id).style.display = id === b.dataset.pane ? '' : 'none'; });
   }));
-  document.getElementById('fkind').addEventListener('change', renderFields);
-  document.getElementById('fsave').addEventListener('click', saveForm);
+  document.getElementById('nsave').addEventListener('click', () => saveNote(d.id));
   document.getElementById('dsave').addEventListener('click', () => uploadDoc(d.id, d.name));
-  renderFields();
+  loadDogNotes(d.id);
   if (window.dogVetting) window.dogVetting(d.id);
   if (window.dogAppts) window.dogAppts(d.id);
   if (window.dogMeds) window.dogMeds(d.id);
