@@ -578,6 +578,7 @@ const hwTag = id => {
 async function loadHWPos() {
   const { data } = await db.from('vetting_record').select('dog_id,heartworm_test_date,heartworm_retest_due').eq('heartworm_status', 'positive');
   HWPOS = new Map((data || []).map(x => [String(x.dog_id), x]));
+  window.HWPOS = HWPOS;
 }
 window.loadHW = loadHWPos;
 
@@ -1738,7 +1739,19 @@ async function load() {
   .vc .cd b{font-size:.78rem}
   .ev{font-size:.7rem;border-radius:3px;padding:.05rem .3rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
   .ev.d{background:#fff;color:var(--wood);border:1px dashed var(--gold)}.ev.d.od{color:#A8322C;border-color:#A8322C;font-weight:700}
-  @media(max-width:620px){.vc .cd{min-height:70px}.ev{font-size:.62rem}}  .dv-sum{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem}.dv-sum span{padding:.25rem .7rem;border-radius:20px;color:#fff;font-weight:700;font-size:.82rem}
+  @media(max-width:620px){.vc .cd{min-height:70px}.ev{font-size:.62rem}}  .g-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .g-tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:.78rem}
+  .g-tbl th,.g-tbl td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:.4rem .45rem;text-align:center;white-space:nowrap}
+  .g-tbl thead th{background:var(--slate);color:#fff;position:sticky;top:0;font-weight:600;white-space:normal;min-width:78px}
+  .g-tbl .g-dog{position:sticky;left:0;background:#fff;text-align:left;font-weight:700;min-width:110px;z-index:1}
+  .g-tbl thead .g-dog{background:var(--slate);z-index:2}
+  .g{cursor:pointer;font-weight:600}
+  .g.done{background:#E3F1E6;color:#2C5E39}.g.due_soon{background:#FBEDC8;color:#7A5A10}.g.overdue{background:#F5D5D2;color:#8A241F}
+  .g.never{background:#EDEBE6;color:#5f5c55}.g.scheduled{background:#DCDDE6;color:#3a3a50}
+  .g-dim{opacity:.3}.g:hover{outline:2px solid var(--gold);outline-offset:-2px}
+  .g-apts{text-align:left!important;white-space:normal!important;min-width:170px}
+  .g-apt{display:block;color:#fff;border-radius:4px;padding:.1rem .4rem;margin:2px 0;text-decoration:none;font-size:.74rem}
+  .dv-sum{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem}.dv-sum span{padding:.25rem .7rem;border-radius:20px;color:#fff;font-weight:700;font-size:.82rem}
   .dv-apts{font-size:.88rem;margin-bottom:.8rem;color:var(--wood)}
   .dv-tbl{width:100%;border-collapse:collapse;font-size:.88rem}
   .dv-tbl th,.dv-tbl td{padding:.55rem .6rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
@@ -1781,6 +1794,7 @@ async function load() {
       db().from('appointments').select('*').eq('side', 'rescue').order('starts_at'),
       db().from('dogs').select('id,name,status').order('name')]);
     S = s.data || []; APT = a.data || []; DOGS = (d.data || []).filter(x => !GONE.includes(x.status));
+    if (window.loadHW) await window.loadHW();
     draw();
   }
 
@@ -1804,37 +1818,39 @@ async function load() {
     page.onclick = onClick; page.onchange = e => { if (e.target.dataset.act === 'filter') { filter = e.target.value; draw(); } };
   }
 
+  const ORDER = ['rabies','dhpp','bordetella','lepto','heartworm_test','heartworm_prevention','flea_tick','dewormer','fecal','spay_neuter','microchip'];
+  function cellTxt(r) {
+    if (!r) return '';
+    if (r.item === 'spay_neuter') return r.status === 'done' ? 'Altered' : SL[r.status];
+    if (r.item === 'microchip') return r.status === 'done' ? 'Registered' : (r.note ? 'Not reg.' : 'No chip');
+    if (r.due) return 'Due ' + fmt(r.due);
+    if (r.given) return 'Given ' + fmt(r.given);
+    return SL[r.status];
+  }
   function list(inCare) {
     const ids = [...new Set(inCare.map(r => r.dog_id))];
     const dogs = ids.map(id => {
       const rows = inCare.filter(r => r.dog_id === id);
       return { id, name: rows[0].dog_name, rows, od: rows.filter(r => r.status === 'overdue').length, ds: rows.filter(r => r.status === 'due_soon').length };
-    }).sort((a, b) => b.od - a.od || b.ds - a.ds);
-    const html = dogs.map(d => {
-      const rows = d.rows.filter(r => filter === 'all' || r.status === filter);
-      if (!rows.length) return '';
-      const apts = APT.filter(a => a.dog_id === d.id && !a.done);
-      return `<div class="vt-dog"><h3>${E(d.name)} <a href="#" data-act="dog" data-dog="${d.id}">open file</a></h3>
-        <div class="vt-apts">${apts.map(a => `<a href="#" data-act="appt" data-id="${a.id}" style="background:${KC[a.kind] || KC.other}">
-          ${fmt(iso(new Date(a.starts_at)))} ${E(KINDS[a.kind] || a.title)}${a.estimate != null ? ' · est ' + cash(a.estimate) : ''}</a>`).join('')}</div>
-        <div class="vt-grid">${rows.map(item).join('')}</div></div>`;
+    }).sort((a, b) => b.od - a.od || b.ds - a.ds || String(a.name).localeCompare(String(b.name)));
+    const labels = {}; S.forEach(r => labels[r.item] = r.label);
+    const cols = ORDER.filter(k => labels[k]);
+    const body = dogs.map(d => {
+      if (filter !== 'all' && !d.rows.some(r => r.status === filter)) return '';
+      const apts = APT.filter(a => a.dog_id === d.id && !a.done).sort((x, y) => new Date(x.starts_at) - new Date(y.starts_at));
+      const cells = cols.map(k => {
+        const r = d.rows.find(x => x.item === k);
+        if (!r) return '<td class="g-none">—</td>';
+        const dim = filter !== 'all' && r.status !== filter ? ' g-dim' : '';
+        const act = ITEMS[k] ? 'cell' : k === 'spay_neuter' ? 'spay' : 'dog';
+        return `<td class="g ${r.status}${dim}" data-act="${act}" data-dog="${d.id}" data-item="${k}" title="${E(labels[k])}">${cellTxt(r)}</td>`;
+      }).join('');
+      const aptTxt = apts.slice(0, 2).map(a => `<a href="#" data-act="appt" data-id="${a.id}" class="g-apt" style="background:${KC[a.kind] || KC.other}">${fmt(iso(new Date(a.starts_at)))} ${E(KINDS[a.kind] || a.title)}${a.estimate != null ? ' · est ' + cash(a.estimate) : ''}</a>`).join('');
+      return `<tr><th class="g-dog"><a href="#" data-act="dog" data-dog="${d.id}">${E(d.name)}</a>${(window.HWPOS && window.HWPOS.has(String(d.id))) ? '<span class="hw-tag">HW +</span>' : ''}</th>${cells}<td class="g-apts">${aptTxt || '<span style="color:#999">none booked</span>'}</td></tr>`;
     }).join('');
-    return html || '<p class="empty">Nothing matches.</p>';
-  }
-
-  function item(r) {
-    let txt = SL[r.status];
-    if (r.item === 'spay_neuter') txt = r.status === 'done' ? 'Altered' + (r.given ? ' ' + fmt(r.given) : '') : SL[r.status];
-    else if (r.item === 'microchip') txt = r.note ? E(r.note) + (r.status === 'done' ? ' · registered' : ' · not registered') : 'No chip recorded';
-    else {
-      const bits = [];
-      if (r.given) bits.push('given ' + fmt(r.given));
-      if (r.due) bits.push('due ' + fmt(r.due));
-      if (bits.length) txt += ' · ' + bits.join(' · ');
-    }
-    const btn = ITEMS[r.item] ? `<button data-act="given" data-dog="${r.dog_id}" data-item="${r.item}">Given today</button>`
-      : r.item === 'spay_neuter' ? `<button data-act="spay" data-dog="${r.dog_id}">Set status</button>` : '';
-    return `<div class="vi ${r.status}"><div class="vl">${r.label}</div><div class="vs">${txt}</div>${btn}</div>`;
+    if (!body) return '<p class="empty">Nothing matches.</p>';
+    return `<div class="g-wrap"><table class="g-tbl"><thead><tr><th class="g-dog">Dog</th>${cols.map(k => `<th>${labels[k]}</th>`).join('')}<th>Appointments</th></tr></thead><tbody>${body}</tbody></table></div>
+      <p style="font-size:.8rem;color:var(--blue);margin-top:.5rem">Click a colored box to mark it given today (you will be asked first). Click a dog's name to open their file. Green = done, yellow = due within 30 days, red = overdue, gray = still needed.</p>`;
   }
 
   function cal(inCare) {
@@ -1868,6 +1884,7 @@ async function load() {
     else if (a === 'appt') { e.stopPropagation(); apptSheet(Number(t.dataset.id)); }
     else if (a === 'dog') { e.stopPropagation(); D().openDog(t.dataset.dog); }
     else if (a === 'given') given(Number(t.dataset.dog), t.dataset.item);
+    else if (a === 'cell') { const r = S.find(x => x.dog_id === Number(t.dataset.dog) && x.item === t.dataset.item); if (confirm(`Mark ${r.label} as given today for ${r.dog_name}?`)) given(Number(t.dataset.dog), t.dataset.item); }
     else if (a === 'spay') spay(Number(t.dataset.dog));
     else if (a === 'mo') { const n = Number(t.dataset.n); month = n ? new Date(month.getFullYear(), month.getMonth() + n, 1) : new Date(); draw(); }
   }
