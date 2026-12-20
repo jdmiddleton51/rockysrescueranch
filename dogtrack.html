@@ -139,6 +139,10 @@
   #sheetbox dt{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--blue);
                font-weight:600;padding-top:.15rem}
   #sheetbox p.story{font-size:.95rem;margin-bottom:.7rem}
+  .dtabs{display:flex;gap:.3rem;border-bottom:2px solid var(--line);margin-bottom:1.2rem}
+  .dtabs button{background:none;padding:.6rem 1.2rem;font-size:1.05rem;font-weight:700;color:var(--blue);
+                border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:0}
+  .dtabs button.on{color:var(--slate);border-bottom-color:var(--barn)}
   #closes{background:var(--slate);color:var(--cream);padding:.5rem 1.1rem;border-radius:5px;
           font-size:.9rem;margin-top:1.4rem}
   /* ask claude */
@@ -926,6 +930,11 @@ function openDog(id) {
   $('#sheetbox').innerHTML = `
     ${d.photo_url ? `<img class="hero" src="${raw(d.photo_url)}" alt="${raw(d.name)}">` : ''}
     <div class="inner">
+      <div class="dtabs" role="tablist">
+        <button role="tab" class="on" data-pane="dpmain">${esc(d.name)}</button>
+        <button role="tab" data-pane="dpvet">Vetting</button>
+      </div>
+      <div id="dpmain">
       <h2>${esc(d.name)}</h2>
       <div class="vit">${vit}${d.former_names ? ' · formerly ' + esc(d.former_names) : ''}</div>
       ${statusPill(d.status)}
@@ -951,17 +960,22 @@ function openDog(id) {
         ${row('On the website', d.website_listed ? 'yes' : 'no')}
       </dl>
       ${webForm()}
-      ${vrForm()}
       ${docsBlock()}
       <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.6rem 0 .6rem">
         Everything on file, newest first</h3>
       <div class="wrap" id="hist"><p class="empty">Loading…</p></div>
       ${addForm(d.id, d.name)}
+      </div>
+      <div id="dpvet" style="display:none">${vrForm()}</div>
       <button id="closes">Close</button>
     </div>`;
   $('#sheet').classList.add('on');
   $('#sheet').scrollTop = 0;
   $('#closes').addEventListener('click', () => $('#sheet').classList.remove('on'));
+  document.querySelectorAll('#sheetbox .dtabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#sheetbox .dtabs button').forEach(x => x.classList.toggle('on', x === b));
+    ['dpmain', 'dpvet'].forEach(id => { document.getElementById(id).style.display = id === b.dataset.pane ? '' : 'none'; });
+  }));
   document.getElementById('fkind').addEventListener('change', renderFields);
   document.getElementById('fsave').addEventListener('click', saveForm);
   document.getElementById('vrsave').addEventListener('click', () => saveVR(d.id));
