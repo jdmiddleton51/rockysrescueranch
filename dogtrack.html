@@ -990,15 +990,19 @@ function openDog(id) {
   $('#sheetbox').innerHTML = `
     ${d.photo_url ? `<img class="hero" src="${raw(d.photo_url)}" alt="${raw(d.name)}">` : ''}
     <div class="inner">
-      <div class="dtabs" role="tablist">
-        <button role="tab" class="on" data-pane="dpmain">${esc(d.name)}</button>
-        <button role="tab" data-pane="dpvet">Vetting</button>
-        <button role="tab" data-pane="dpappt">Appointments</button>
-      </div>
-      <div id="dpmain">
       <h2>${esc(d.name)}${hwTag(d.id)}</h2>
       <div class="vit">${vit}${d.former_names ? ' · formerly ' + esc(d.former_names) : ''}</div>
       ${statusPill(d.status)}
+      <div><button id="histbtn" class="dv-edit" style="margin-top:.8rem;border-color:var(--barn);color:var(--barn);padding:.5rem 1rem;font-size:.9rem">Medical history for adopter (print / PDF)</button></div>
+      <div class="dtabs" role="tablist">
+        <button role="tab" class="on" data-pane="dp_overview">Overview</button>
+        <button role="tab" data-pane="dp_vet">Vetting</button>
+        <button role="tab" data-pane="dp_appt">Appointments</button>
+        <button role="tab" data-pane="dp_meds">Medications</button>
+        <button role="tab" data-pane="dp_files">Files</button>
+        <button role="tab" data-pane="dp_hist">History &amp; notes</button>
+      </div>
+      <div id="dp_overview">
       ${d.backstory ? `<p class="story" style="margin-top:1rem">${esc(d.backstory)}</p>` : ''}
       ${d.bio ? `<p class="story">${esc(d.bio)}</p>` : ''}
       <dl>
@@ -1020,21 +1024,16 @@ function openDog(id) {
         ${row('Paid by', [d.fee_method, d.fee_paid_date].filter(Boolean).join(' · '))}
         ${row('On the website', d.website_listed ? 'yes' : 'no')}
       </dl>
-      ${notesBlock(d.name)}
       ${webForm()}
-      ${docsBlock()}
-      <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.6rem 0 .6rem">
-        Everything on file, newest first</h3>
-      <div class="wrap" id="hist"><p class="empty">Loading…</p></div>
       </div>
-      <div id="dpvet" style="display:none">
-        <button id="histbtn" class="dv-edit" style="margin-bottom:1rem;border-color:var(--barn);color:var(--barn);padding:.5rem 1rem;font-size:.9rem">Medical history for adopter (print / PDF)</button>
-        <div id="vetpane"></div>
-        <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.8rem 0 .7rem">Medications</h3>
-        <div id="medpane"></div>
-      </div>
-      <div id="dpappt" style="display:none">
-        <div id="apptpane"></div>
+      <div id="dp_vet" style="display:none"><div id="vetpane"></div></div>
+      <div id="dp_appt" style="display:none"><div id="apptpane"></div></div>
+      <div id="dp_meds" style="display:none"><div id="medpane"></div></div>
+      <div id="dp_files" style="display:none">${docsBlock()}</div>
+      <div id="dp_hist" style="display:none">
+        ${notesBlock(d.name)}
+        <h3 style="font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.6rem 0 .6rem">Everything on file, newest first</h3>
+        <div class="wrap" id="hist"><p class="empty">Loading…</p></div>
       </div>
       <button id="closes">Close</button>
     </div>`;
@@ -1043,7 +1042,7 @@ function openDog(id) {
   $('#closes').addEventListener('click', () => $('#sheet').classList.remove('on'));
   document.querySelectorAll('#sheetbox .dtabs button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#sheetbox .dtabs button').forEach(x => x.classList.toggle('on', x === b));
-    ['dpmain', 'dpvet', 'dpappt'].forEach(id => { document.getElementById(id).style.display = id === b.dataset.pane ? '' : 'none'; });
+    ['dp_overview', 'dp_vet', 'dp_appt', 'dp_meds', 'dp_files', 'dp_hist'].forEach(id => { document.getElementById(id).style.display = id === b.dataset.pane ? '' : 'none'; });
   }));
   document.getElementById('nsave').addEventListener('click', () => saveNote(d.id));
   document.getElementById('dsave').addEventListener('click', () => uploadDoc(d.id, d.name));
