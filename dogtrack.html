@@ -1136,6 +1136,34 @@ function renderIntakes(rows) {
     : '<p class="empty">Nothing yet.</p>';
 }
 
+// dogs.surrendered_by points at a row in people, so find the owner there or add them.
+// Same name plus same email or phone counts as the same person.
+async function surrendererId(r) {
+  const name = String(r.owner_name || '').trim();
+  if (!name) return null;
+  const email = s => String(s || '').trim().toLowerCase();
+  const phone = s => String(s || '').replace(/\D/g, '').slice(-10);
+  const { data: found, error } = await db.from('people')
+    .select('id,email,phone,roles').ilike('full_name', name.replace(/[\\%_]/g, '\\$&'));
+  if (error) throw error;
+  const hit = (found || []).find(p =>
+    (email(r.email) && email(p.email) === email(r.email)) ||
+    (phone(r.phone) && phone(p.phone) === phone(r.phone)));
+  if (hit) {
+    const roles = hit.roles || [];
+    if (!roles.includes('surrenderer')) {
+      const { error: e } = await db.from('people').update({ roles: [...roles, 'surrenderer'] }).eq('id', hit.id);
+      if (e) throw e;
+    }
+    return hit.id;
+  }
+  const { data, error: e } = await db.from('people').insert({
+    full_name: name, email: r.email, phone: r.phone, city: r.city, state: r.state, roles: ['surrenderer']
+  }).select('id').single();
+  if (e) throw e;
+  return data.id;
+}
+
 async function decideIntake(id, approve) {
   const r = INTAKES.find(x => String(x.id) === String(id));
   if (!r) return;
@@ -1153,13 +1181,17 @@ async function decideIntake(id, approve) {
     + `This creates ${r.dog_count > 1 ? r.dog_count + ' dog records' : 'a dog record'} in DogTrack.`)) return;
 
   const names = String(r.dog_names).split(',').map(s => s.trim()).filter(Boolean);
+  let ownerId;
+  try { ownerId = await surrendererId(r); }
+  catch (e) { alert('Could not save ' + r.owner_name + ' to People: ' + e.message); return; }
+  const sex = String(r.sex || '').trim().toLowerCase();
   const made = [];
   for (const n of names) {
     const { data, error } = await db.from('dogs').insert({
-      name: n, breed: r.breed, sex: names.length > 1 ? null : r.sex,
+      name: n, breed: r.breed, sex: names.length === 1 && ['male', 'female'].includes(sex) ? sex : 'unknown',
       age_estimate: r.age, status: 'in_care',
       intake_date: new Date().toISOString().slice(0, 10),
-      intake_source: 'Owner surrender', surrendered_by: r.owner_name,
+      intake_source: 'Owner surrender', surrendered_by: ownerId,
       backstory: r.reason,
       medical_summary: [r.medical, r.vaccinated ? 'Vaccines at surrender: ' + r.vaccinated : null]
         .filter(Boolean).join('. ') || null,
