@@ -1071,7 +1071,8 @@ function intakeCard(r) {
   const risky = r.bite_history || /aggress/i.test(r.behaviour || '');
   const flags = [];
   if (r.bite_history) flags.push('Bite history');
-  if (/aggress/i.test(r.good_with_dogs || '') || /aggress/i.test(r.behaviour || '')) flags.push('Dog aggression');
+  if (/aggress/i.test(r.good_with_dogs || '')) flags.push('Dog aggression');
+  if (/aggress/i.test(r.behaviour || '')) flags.push('Aggression reported');
   if (r.vaccinated === 'no' || /uncertain|unknown/i.test(r.vaccinated || '')) flags.push('Vaccines not confirmed');
   if (r.altered === false) flags.push('Not fixed');
   const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
