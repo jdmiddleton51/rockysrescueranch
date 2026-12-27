@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adoption Contract — Rockys Rescue Ranch Foundation</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--barn:#A8322C;--wood:#7A4F2D;--cream:#F5EFE0;--slate:#2E2D32;
+      --blue-dane:#5A5862;--gold:#C8952A;--white:#fff;--light:#F9F6F0}
+body{font-family:'Source Sans 3',sans-serif;background:var(--light);color:var(--slate);line-height:1.6}
+nav{background:var(--slate);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:.75rem;text-decoration:none}
+.nav-logo img{height:46px;width:46px;object-fit:contain;background:var(--cream);border-radius:50%;padding:3px}
+.nav-logo span{font-family:'Playfair Display',serif;font-weight:700;font-size:1.1rem;color:var(--cream);line-height:1.2}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{color:var(--cream);text-decoration:none;font-weight:500;font-size:.95rem;opacity:.85}
+.nav-links a.cta{background:var(--barn);color:#fff;padding:.4rem 1.1rem;border-radius:4px;opacity:1;font-weight:600}
+.page-head{background:var(--slate);padding:3rem 2rem;text-align:center}
+.page-head .eyebrow{font-size:.8rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem}
+.page-head h1{font-family:'Playfair Display',serif;font-size:clamp(1.9rem,4vw,2.8rem);font-weight:900;color:#fff;line-height:1.15}
+.page-head p{color:rgba(245,239,224,.85);max-width:620px;margin:1rem auto 0}
+section{padding:3rem 2rem}
+.container{max-width:760px;margin:0 auto}
+form{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:2.25rem}
+fieldset{border:none;margin-bottom:2.25rem}
+legend{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;margin-bottom:.35rem;color:var(--slate)}
+.legend-note{color:var(--blue-dane);font-size:.92rem;margin-bottom:1.25rem}
+.field{margin-bottom:1.35rem}
+label{display:block;font-weight:600;font-size:.97rem;margin-bottom:.35rem}
+.hint{display:block;font-weight:400;color:var(--blue-dane);font-size:.88rem;margin-top:.1rem}
+.req{color:var(--barn)}
+input[type=text],input[type=email],input[type=tel],input[type=number],select,textarea{
+  width:100%;padding:.65rem .75rem;border:1.5px solid #d8d3c8;border-radius:5px;
+  font-family:inherit;font-size:1rem;background:#fff;color:var(--slate)}
+textarea{min-height:92px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--barn)}
+input[type=file]{width:100%;padding:.5rem 0;font-family:inherit;font-size:.95rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:1rem}
+.choices{display:flex;flex-wrap:wrap;gap:.5rem .35rem;margin-top:.3rem}
+.choices label{display:inline-flex;align-items:center;gap:.4rem;font-weight:400;
+  border:1.5px solid #d8d3c8;border-radius:20px;padding:.35rem .85rem;cursor:pointer;margin:0;font-size:.95rem}
+.choices input{accent-color:var(--barn)}
+.choices label:has(input:checked){border-color:var(--barn);background:#fdf4f3}
+.stack{display:flex;flex-direction:column;gap:.4rem;margin-top:.3rem}
+.stack label{display:flex;align-items:flex-start;gap:.5rem;font-weight:400;margin:0;font-size:.97rem}
+.conditional{display:none;border-left:3px solid var(--gold);padding-left:1rem;margin-top:.5rem}
+.conditional.on{display:block}
+.btn{display:inline-block;padding:.8rem 2rem;border-radius:4px;font-weight:600;font-size:1.05rem;
+  text-decoration:none;border:none;cursor:pointer;font-family:inherit}
+.btn-primary{background:var(--barn);color:#fff}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed}
+#msg{margin-top:1rem;font-weight:600}
+#msg.err{color:var(--barn)}
+.done{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:3rem 2.25rem;text-align:center}
+.done h2{font-family:'Playfair Display',serif;font-size:1.9rem;margin-bottom:.75rem}
+.done p{max-width:520px;margin:0 auto .75rem;color:#4a4a50}
+footer{background:var(--slate);color:rgba(245,239,224,.65);text-align:center;padding:2.5rem 2rem;font-size:.85rem}
+footer a{color:rgba(245,239,224,.65)}
+footer .footer-logo img{height:72px;width:72px;object-fit:contain;background:var(--cream);border-radius:50%;padding:5px;margin-bottom:1rem}
+@media(max-width:700px){
+  .row,.row3{grid-template-columns:1fr}
+  form{padding:1.5rem 1.25rem}
+  nav{height:auto;flex-wrap:wrap;padding:.6rem 1rem;row-gap:.5rem}
+  .nav-links{width:100%;justify-content:space-between;gap:.4rem;font-size:.85rem}
+}
+.card{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:1.75rem;margin-bottom:1.25rem}
+.card h2{font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:.35rem}
+.card p{color:#4a4a50}
+.card.in{border-left:4px solid #3C7A4B}
+.card .btn{margin-top:1rem}
+.card input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.card input[type=file]:focus-visible + label{outline:3px solid var(--gold);outline-offset:2px}
+.card label.btn{margin-bottom:0;font-size:1rem}
+.card label.btn.busy{opacity:.55;pointer-events:none}
+.got{color:#3C7A4B !important;font-weight:600;margin-top:.75rem}
+.bad{color:var(--barn) !important;font-weight:600;margin-top:.75rem}
+.btn-quiet{background:#fff;color:var(--barn);border:1.5px solid var(--barn)}
+.small{font-size:.92rem;color:var(--blue-dane)}
+.paper h3{font-family:'Playfair Display',serif;font-size:1.15rem;margin:1.4rem 0 .35rem}
+.paper h3:first-child{margin-top:0}
+.paper p{margin-bottom:.7rem;color:var(--slate)}
+.paper ul{margin:0 0 .8rem 1.3rem}
+.tick{display:flex;gap:.7rem;align-items:flex-start;font-weight:400;padding:.7rem .85rem;margin:.5rem 0;
+  border:1.5px solid #d8d3c8;border-radius:6px;cursor:pointer}
+.tick:has(input:checked){border-color:#3C7A4B;background:#f3f9f2}
+.tick.miss{border-color:var(--barn);background:#fdf4f3}
+.tick input{width:20px;height:20px;margin-top:.2rem;flex-shrink:0;accent-color:#3C7A4B}
+.sig{font-family:'Playfair Display',serif;font-style:italic;font-size:1.7rem;border-bottom:1.5px solid var(--slate);padding-bottom:.15rem;margin-top:.3rem}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <img src="images/web/logo_doghouse.jpg" alt="Rockys Rescue Ranch">
+    <span>Rockys<br>Rescue Ranch</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html#story">Our Story</a></li>
+    <li><a href="adoptable.html">Adoptable Dogs</a></li>
+    <li><a href="dogs.html">Meet the Dogs</a></li>
+    <li><a href="index.html#donate" class="cta">Donate</a></li>
+  </ul>
+</nav>
+
+<div class="page-head">
+  <p class="eyebrow">Adoption contract</p>
+  <h1 id="h">One moment…</h1>
+  <p id="intro"></p>
+</div>
+
+<section>
+<div class="container">
+  <form id="f" style="display:none;background:none;box-shadow:none;padding:0" novalidate>
+    <div class="card paper" id="paper"></div>
+    <div class="card">
+      <h2>For the rescue</h2>
+      <p class="sig" id="repname"></p>
+      <p class="small" id="repline"></p>
+    </div>
+    <div class="card">
+      <h2>Your signature</h2>
+      <label for="name" style="margin-top:.6rem">Type your full legal name</label>
+      <input type="text" id="name" autocomplete="name" maxlength="120">
+      <p class="sig" id="preview" aria-hidden="true" style="min-height:2.6rem"></p>
+      <label class="tick" style="margin-top:1rem"><input type="checkbox" id="consent">
+        <span>I agree to sign this contract electronically, and I understand that typing my name here counts the same as signing on paper.</span></label>
+      <p class="small">Prefer paper? Call (214) 699-7648 and we will send you one.</p>
+      <p class="bad" id="msg" role="alert"></p>
+      <button class="btn btn-primary" id="go" type="submit">Sign the contract</button>
+    </div>
+  </form>
+  <div class="done" id="done" style="display:none">
+    <h2>Signed. Thank you.</h2>
+    <p id="donetext"></p>
+    <p style="margin-top:1.5rem"><a class="btn btn-primary" id="pdf">Download your copy</a></p>
+  </div>
+</div>
+</section>
+
+<footer>
+  <div class="footer-logo"><img src="images/web/logo_doghouse.jpg" alt="Rockys Rescue Ranch"></div>
+  <p><strong style="color:var(--cream)">Rockys Rescue Ranch Foundation</strong></p>
+  <p style="margin-top:.75rem">501(c)(3) Nonprofit &middot; EIN 42-3041982 &middot; Dallas, TX</p>
+  <p style="margin-top:.5rem"><a href="mailto:info@rockysrescueranch.org">info@rockysrescueranch.org</a></p>
+  <p style="margin-top:.35rem"><a href="tel:+12146997648">(214) 699-7648</a></p>
+</footer>
+
+<script>
+const SB_URL = 'https://ttuascspqspmjaeeoxwz.supabase.co';
+const SB_KEY = 'sb_publishable_e7lZXGa-9bKlL03tXUXR2A_AhJ3dPOw';
+const token = new URLSearchParams(location.search).get('t') || '';
+const $ = id => document.getElementById(id);
+const make = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+
+async function call(body) {
+  const r = await fetch(SB_URL + '/functions/v1/contract', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+    body: JSON.stringify({ token, ...body }) });
+  const out = await r.json().catch(() => ({ error: 'server' }));
+  if (out.error) throw new Error(out.error);
+  return out;
+}
+
+function showContract(c) {
+  $('h').textContent = c.title;
+  $('intro').textContent = `Please read all of it, tick each box, and sign at the bottom to adopt ${c.dog}.`;
+  const box = $('paper'); let list = null;
+  for (const raw of c.body.split(/\r?\n/)) {
+    const l = raw.trim();
+    if (!l.startsWith('- ')) list = null;
+    if (!l) continue;
+    if (l.startsWith('# ')) box.append(make('h3', l.slice(2)));
+    else if (l.startsWith('- ')) { if (!list) box.append(list = make('ul')); list.append(make('li', l.slice(2))); }
+    else if (l.startsWith('[ ] ')) {
+      const t = make('label'); t.className = 'tick';
+      const i = make('input'); i.type = 'checkbox'; i.className = 'ack';
+      t.append(i, make('span', l.slice(4))); box.append(t);
+    } else box.append(make('p', l));
+  }
+  $('repname').textContent = c.rep.name;
+  $('repline').textContent = `${c.rep.name}, ${c.rep.title}, Rockys Rescue Ranch Foundation. Signed ` +
+    new Date(c.rep.signed_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) + '.';
+  $('f').style.display = 'block';
+}
+
+function showDone(r) {
+  $('f').style.display = 'none';
+  $('h').textContent = r.dog + ' is almost home';
+  $('intro').textContent = '';
+  $('donetext').textContent = 'Your contract is saved. ' + (r.emailed ? 'We also emailed you a copy. ' : 'Please download your copy and keep it. ') +
+    'You can come back to this link any time to get it again.';
+  if (r.pdf) $('pdf').href = r.pdf; else { $('pdf').textContent = 'Get your copy'; $('pdf').href = location.href; }
+  $('done').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('name').addEventListener('input', e => { $('preview').textContent = e.target.value; });
+$('f').addEventListener('change', e => { const t = e.target.closest('.tick'); if (t) t.classList.remove('miss'); });
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const boxes = [...document.querySelectorAll('.ack')], all = [...boxes, $('consent')], name = $('name').value.trim();
+  const miss = all.filter(b => !b.checked);
+  miss.forEach(b => b.closest('.tick').classList.add('miss'));
+  if (miss.length) { $('msg').textContent = 'Please tick the boxes marked in red.'; miss[0].closest('.tick').scrollIntoView({ block: 'center', behavior: 'smooth' }); miss[0].focus({ preventScroll: true }); return; }
+  if (name.length < 3) { $('msg').textContent = 'Please type your full legal name.'; $('name').focus(); return; }
+  $('go').disabled = true; $('go').textContent = 'Signing…'; $('msg').textContent = '';
+  try { showDone(await call({ action: 'sign', name, consent: true, boxes: boxes.map(b => b.checked) })); }
+  catch (err) {
+    $('go').disabled = false; $('go').textContent = 'Sign the contract';
+    $('msg').textContent = 'That did not go through. Please try again, or call (214) 699-7648.';
+  }
+});
+
+(async () => {
+  try {
+    const r = await call({ action: 'open' });
+    r.state === 'signed' ? showDone(r) : showContract(r);
+  } catch (e) {
+    $('h').textContent = 'We could not open this';
+    $('intro').textContent = e.message === 'expired' ? 'This link has run out. Call (214) 699-7648 and we will send a new one.'
+      : e.message === 'bad_link' ? 'This link does not work. Please open it again from our message, or call (214) 699-7648.'
+      : 'Something went wrong on our end. Please try again in a few minutes, or call (214) 699-7648.';
+  }
+})();
+</script>
+</body>
+</html>
