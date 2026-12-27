@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Adoption Contract — Rockys Rescue Ranch Foundation</title>
+<title>Your Contract — Rockys Rescue Ranch Foundation</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -109,7 +109,7 @@ footer .footer-logo img{height:72px;width:72px;object-fit:contain;background:var
 </nav>
 
 <div class="page-head">
-  <p class="eyebrow">Adoption contract</p>
+  <p class="eyebrow">Your contract</p>
   <h1 id="h">One moment…</h1>
   <p id="intro"></p>
 </div>
@@ -169,7 +169,7 @@ async function call(body) {
 
 function showContract(c) {
   $('h').textContent = c.title;
-  $('intro').textContent = `Please read all of it, tick each box, and sign at the bottom to adopt ${c.dog}.`;
+  $('intro').textContent = `Please read all of it, tick each box, and sign at the bottom to ${c.kind === 'foster_to_adopt' ? 'foster' : 'adopt'} ${c.dog}.`;
   const box = $('paper'); let list = null;
   for (const raw of c.body.split(/\r?\n/)) {
     const l = raw.trim();
@@ -191,7 +191,7 @@ function showContract(c) {
 
 function showDone(r) {
   $('f').style.display = 'none';
-  $('h').textContent = r.dog + ' is almost home';
+  $('h').textContent = r.kind === 'foster_to_adopt' ? 'Thank you for fostering ' + r.dog : r.dog + ' is almost home';
   $('intro').textContent = '';
   $('donetext').textContent = 'Your contract is saved. ' + (r.emailed ? 'We also emailed you a copy. ' : 'Please download your copy and keep it. ') +
     'You can come back to this link any time to get it again.';
