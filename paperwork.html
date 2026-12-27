@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Paperwork — Rockys Rescue Ranch Foundation</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--barn:#A8322C;--wood:#7A4F2D;--cream:#F5EFE0;--slate:#2E2D32;
+      --blue-dane:#5A5862;--gold:#C8952A;--white:#fff;--light:#F9F6F0}
+body{font-family:'Source Sans 3',sans-serif;background:var(--light);color:var(--slate);line-height:1.6}
+nav{background:var(--slate);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:.75rem;text-decoration:none}
+.nav-logo img{height:46px;width:46px;object-fit:contain;background:var(--cream);border-radius:50%;padding:3px}
+.nav-logo span{font-family:'Playfair Display',serif;font-weight:700;font-size:1.1rem;color:var(--cream);line-height:1.2}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{color:var(--cream);text-decoration:none;font-weight:500;font-size:.95rem;opacity:.85}
+.nav-links a.cta{background:var(--barn);color:#fff;padding:.4rem 1.1rem;border-radius:4px;opacity:1;font-weight:600}
+.page-head{background:var(--slate);padding:3rem 2rem;text-align:center}
+.page-head .eyebrow{font-size:.8rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem}
+.page-head h1{font-family:'Playfair Display',serif;font-size:clamp(1.9rem,4vw,2.8rem);font-weight:900;color:#fff;line-height:1.15}
+.page-head p{color:rgba(245,239,224,.85);max-width:620px;margin:1rem auto 0}
+section{padding:3rem 2rem}
+.container{max-width:760px;margin:0 auto}
+form{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:2.25rem}
+fieldset{border:none;margin-bottom:2.25rem}
+legend{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;margin-bottom:.35rem;color:var(--slate)}
+.legend-note{color:var(--blue-dane);font-size:.92rem;margin-bottom:1.25rem}
+.field{margin-bottom:1.35rem}
+label{display:block;font-weight:600;font-size:.97rem;margin-bottom:.35rem}
+.hint{display:block;font-weight:400;color:var(--blue-dane);font-size:.88rem;margin-top:.1rem}
+.req{color:var(--barn)}
+input[type=text],input[type=email],input[type=tel],input[type=number],select,textarea{
+  width:100%;padding:.65rem .75rem;border:1.5px solid #d8d3c8;border-radius:5px;
+  font-family:inherit;font-size:1rem;background:#fff;color:var(--slate)}
+textarea{min-height:92px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--barn)}
+input[type=file]{width:100%;padding:.5rem 0;font-family:inherit;font-size:.95rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:1rem}
+.choices{display:flex;flex-wrap:wrap;gap:.5rem .35rem;margin-top:.3rem}
+.choices label{display:inline-flex;align-items:center;gap:.4rem;font-weight:400;
+  border:1.5px solid #d8d3c8;border-radius:20px;padding:.35rem .85rem;cursor:pointer;margin:0;font-size:.95rem}
+.choices input{accent-color:var(--barn)}
+.choices label:has(input:checked){border-color:var(--barn);background:#fdf4f3}
+.stack{display:flex;flex-direction:column;gap:.4rem;margin-top:.3rem}
+.stack label{display:flex;align-items:flex-start;gap:.5rem;font-weight:400;margin:0;font-size:.97rem}
+.conditional{display:none;border-left:3px solid var(--gold);padding-left:1rem;margin-top:.5rem}
+.conditional.on{display:block}
+.btn{display:inline-block;padding:.8rem 2rem;border-radius:4px;font-weight:600;font-size:1.05rem;
+  text-decoration:none;border:none;cursor:pointer;font-family:inherit}
+.btn-primary{background:var(--barn);color:#fff}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed}
+#msg{margin-top:1rem;font-weight:600}
+#msg.err{color:var(--barn)}
+.done{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:3rem 2.25rem;text-align:center}
+.done h2{font-family:'Playfair Display',serif;font-size:1.9rem;margin-bottom:.75rem}
+.done p{max-width:520px;margin:0 auto .75rem;color:#4a4a50}
+footer{background:var(--slate);color:rgba(245,239,224,.65);text-align:center;padding:2.5rem 2rem;font-size:.85rem}
+footer a{color:rgba(245,239,224,.65)}
+footer .footer-logo img{height:72px;width:72px;object-fit:contain;background:var(--cream);border-radius:50%;padding:5px;margin-bottom:1rem}
+@media(max-width:700px){
+  .row,.row3{grid-template-columns:1fr}
+  form{padding:1.5rem 1.25rem}
+  nav{height:auto;flex-wrap:wrap;padding:.6rem 1rem;row-gap:.5rem}
+  .nav-links{width:100%;justify-content:space-between;gap:.4rem;font-size:.85rem}
+}
+.card{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:1.75rem;margin-bottom:1.25rem}
+.card h2{font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:.35rem}
+.card p{color:#4a4a50}
+.card.in{border-left:4px solid #3C7A4B}
+.card .btn{margin-top:1rem}
+.card input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.card input[type=file]:focus-visible + label{outline:3px solid var(--gold);outline-offset:2px}
+.card label.btn{margin-bottom:0;font-size:1rem}
+.card label.btn.busy{opacity:.55;pointer-events:none}
+.got{color:#3C7A4B !important;font-weight:600;margin-top:.75rem}
+.bad{color:var(--barn) !important;font-weight:600;margin-top:.75rem}
+.btn-quiet{background:#fff;color:var(--barn);border:1.5px solid var(--barn)}
+.small{font-size:.92rem;color:var(--blue-dane)}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <img src="images/web/logo_doghouse.jpg" alt="Rockys Rescue Ranch">
+    <span>Rockys<br>Rescue Ranch</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html#story">Our Story</a></li>
+    <li><a href="adoptable.html">Adoptable Dogs</a></li>
+    <li><a href="dogs.html">Meet the Dogs</a></li>
+    <li><a href="index.html#donate" class="cta">Donate</a></li>
+  </ul>
+</nav>
+
+<div class="page-head">
+  <p class="eyebrow">Next step</p>
+  <h1>Your paperwork</h1>
+  <p id="intro">One moment while we look up your link…</p>
+</div>
+
+<section>
+<div class="container">
+  <div class="done" id="allin" style="display:none;margin-bottom:1.25rem">
+    <h2>We have everything</h2>
+    <p>Thank you. We will look it over and be in touch about what happens next.</p>
+  </div>
+  <div id="cards" aria-live="polite"></div>
+  <p class="small" id="fine" style="display:none">Photos, PDFs and Word documents all work, up to 20 MB each.
+    You can come back to this link to add more. Only our rescue team can see what you send.</p>
+</div>
+</section>
+
+<footer>
+  <div class="footer-logo"><img src="images/web/logo_doghouse.jpg" alt="Rockys Rescue Ranch"></div>
+  <p><strong style="color:var(--cream)">Rockys Rescue Ranch Foundation</strong></p>
+  <p style="margin-top:.75rem">501(c)(3) Nonprofit &middot; EIN 42-3041982 &middot; Dallas, TX</p>
+  <p style="margin-top:.5rem"><a href="mailto:info@rockysrescueranch.org">info@rockysrescueranch.org</a></p>
+  <p style="margin-top:.35rem"><a href="tel:+12146997648">(214) 699-7648</a></p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+const SB_URL = 'https://ttuascspqspmjaeeoxwz.supabase.co';
+const SB_KEY = 'sb_publishable_e7lZXGa-9bKlL03tXUXR2A_AhJ3dPOw';
+const db = supabase.createClient(SB_URL, SB_KEY);
+const token = new URLSearchParams(location.search).get('t') || '';
+
+const ITEMS = {
+  landlord_letter:  ['Landlord permission',
+    'A letter, email or lease page from your landlord, or whoever owns the home, saying a large dog over 100 lb is allowed.'],
+  proof_of_address: ['Proof of residence',
+    'Something showing you own the home you live in, such as a deed, mortgage statement or property tax bill. Please cover up any account numbers.'],
+  vet_records:      ['Vet records for your dogs',
+    'Recent records for each dog you have now, showing their shots and that they are spayed or neutered.'],
+  other:            ['Anything else (optional)',
+    'Photos of your home and yard, or anything else you would like us to see.']
+};
+const ERR = {
+  too_big:  'That file is over 20 MB. Try a photo of it instead.',
+  bad_type: 'We cannot open that kind of file. Please send a photo, PDF or Word document.',
+  too_many: 'You have reached the limit for this link. Please email the rest to info@rockysrescueranch.org.',
+  expired:  'This link has run out. Call or email us and we will renew it.'
+};
+const TYPES = { pdf:'application/pdf', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp',
+  heic:'image/heic', heif:'image/heif', doc:'application/msword',
+  docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+
+const $ = id => document.getElementById(id);
+let state = null;
+
+async function call(body) {
+  const r = await fetch(SB_URL + '/functions/v1/paperwork', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+    body: JSON.stringify({ token, ...body }) });
+  const out = await r.json().catch(() => ({ error: 'server' }));
+  if (out.error) throw new Error(out.error);
+  return out;
+}
+
+function draw() {
+  const kinds = [...state.need, 'other'];
+  $('cards').innerHTML = kinds.map(k => {
+    const n = state.received[k] || 0;
+    return `<div class="card ${n ? 'in' : ''}">
+      <h2>${ITEMS[k][0]}</h2><p>${ITEMS[k][1]}</p>
+      ${n ? `<p class="got">✓ ${n} file${n === 1 ? '' : 's'} received</p>` : ''}
+      <input type="file" id="f_${k}" data-kind="${k}" multiple
+        accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx">
+      <label class="btn ${n || k === 'other' ? 'btn-quiet' : 'btn-primary'}" for="f_${k}">${n ? 'Add another' : 'Choose a file or photo'}</label>
+      <p class="bad" id="m_${k}" role="alert"></p></div>`;
+  }).join('');
+  document.querySelectorAll('#cards input').forEach(i => i.addEventListener('change', () => send(i)));
+  $('allin').style.display = state.need.every(k => state.received[k]) ? 'block' : 'none';
+  $('fine').style.display = 'block';
+}
+
+let sending = false;
+async function send(input) {
+  if (sending) return;
+  const kind = input.dataset.kind, files = [...input.files];
+  if (!files.length) return;
+  sending = true;
+  const label = document.querySelector(`label[for="${input.id}"]`);
+  document.querySelectorAll('#cards label').forEach(l => l.classList.add('busy'));
+  document.querySelectorAll('#cards input').forEach(i => i.disabled = true);
+  const bad = [];
+  for (const [i, f] of files.entries()) {
+    label.textContent = files.length > 1 ? `Sending ${i + 1} of ${files.length}…` : 'Sending…';
+    try {
+      if (f.size > 20 * 1024 * 1024) throw new Error('too_big');
+      const type = TYPES[(f.name.split('.').pop() || '').toLowerCase()];
+      if (!type) throw new Error('bad_type');
+      const s = await call({ action: 'start', kind, name: f.name, size: f.size });
+      const up = await db.storage.from('application-docs')
+        .uploadToSignedUrl(s.path, s.token, new Blob([f], { type }), { contentType: type });
+      if (up.error) throw up.error;
+      await call({ action: 'finish', kind, name: f.name, path: s.path });
+      state.received[kind] = (state.received[kind] || 0) + 1;
+    } catch (e) {
+      bad.push(f.name + ': ' + (ERR[e.message] || 'That did not go through. Please try again.'));
+    }
+  }
+  sending = false;
+  draw();
+  $('m_' + kind).textContent = bad.join(' ');
+  if (!bad.length && $('allin').style.display === 'block' && kind !== 'other')
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+(async () => {
+  try {
+    state = await call({ action: 'open' });
+    $('intro').textContent = (state.first_name ? 'Hi ' + state.first_name + '. ' : '') +
+      'We enjoyed talking with you, and we would like to move forward. Please send us what is listed below.';
+    draw();
+  } catch (e) {
+    $('intro').textContent = e.message === 'expired'
+      ? 'This link has run out. Call (214) 699-7648 or email info@rockysrescueranch.org and we will renew it.'
+      : e.message === 'bad_link'
+      ? 'We could not find that link. Please open it again from our message, or call (214) 699-7648.'
+      : 'Something went wrong on our end. Please try again in a few minutes, or call (214) 699-7648.';
+  }
+})();
+</script>
+</body>
+</html>

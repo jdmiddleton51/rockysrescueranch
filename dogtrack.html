@@ -367,6 +367,7 @@ const money = v => (v === null || v === undefined) ? '—'
 const nice = s => String(s ?? '').replace(/_/g, ' ');
 
 function table(el, rows, cols, rowClass) {
+  if (!document.querySelector(el)) return;   // the Vetting tab redraws itself and drops its old table
   const box = $(el);
   if (!rows || !rows.length) { box.innerHTML = '<p class="empty">Nothing here yet.</p>'; return; }
   box.innerHTML = '<table><thead><tr>' + cols.map(c => `<th>${c.h}</th>`).join('') +
@@ -758,7 +759,10 @@ async function saveVR(dogId) {
 // ---------- attached files ----------
 async function fileLink(path, seconds) {
   if (/^https?:/.test(path)) return path;
-  const { data, error } = await db.storage.from('dogdocs').createSignedUrl(path, seconds);
+  // paperwork an applicant sent us lives in its own bucket
+  const own = path.startsWith('application-docs:');
+  const { data, error } = await db.storage.from(own ? 'application-docs' : 'dogdocs')
+    .createSignedUrl(own ? path.slice('application-docs:'.length) : path, seconds);
   if (error) throw error;
   return data.signedUrl;
 }
@@ -1225,7 +1229,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------- applicant / person file ----------
-let APPS = [], PEOPLE = [], SHEET_WHO = '', SHEET_APP = null;
+let APPS = [], PEOPLE = [], SHEET_WHO = '', SHEET_APP = null, IS_DIRECTOR = false;
 
 // what an applicant has to supply. Some of it depends on their own answers.
 const ALL_ITEMS = [
@@ -1240,10 +1244,18 @@ const REQ_LABEL = Object.fromEntries(ALL_ITEMS);
 const REQUIRED = ALL_ITEMS;   // used by the uploader's dropdown
 
 // Work out what THIS applicant owes us, from what they put on the Jotform.
+// The old Jotform says owns / rents; the website form says Own / Rent.
+const housingOf = a => {
+  const h = String((a && a.housing) || '').trim().toLowerCase();
+  return /^rent/.test(h) ? 'rents' : /^own/.test(h) ? 'owns' : h;
+};
 function requiredFor(a) {
+  // once JD has approved them, the list is whatever he asked for
+  if (a && a.req) return [a.req.need_landlord_letter && 'landlord', a.req.need_proof_of_address && 'residency',
+    a.req.need_vet_records && 'vet_records'].filter(Boolean).map(k => [k, REQ_LABEL[k]]);
   const need = [['home_inside'], ['home_outside'], ['fence']].map(([k]) => [k, REQ_LABEL[k]]);
-  if (a && a.housing === 'rents') need.push(['landlord', REQ_LABEL.landlord]);
-  else if (a && (a.housing === 'owns' || a.housing === 'lives with family'))
+  if (a && housingOf(a) === 'rents') need.push(['landlord', REQ_LABEL.landlord]);
+  else if (a && ['owns', 'lives with family', 'live with family'].includes(housingOf(a)))
     need.push(['residency', REQ_LABEL.residency]);
   else need.push(['residency', 'Proof of ownership, or landlord permission if they rent']);
   if (!a || a.has_other_dogs !== false) need.push(['vet_records', REQ_LABEL.vet_records]);
@@ -1254,14 +1266,14 @@ function checklist(docs, who, a) {
   const REQ = requiredFor(a);
   const have = new Set((docs || []).map(d => d.doc_type));
   // either proof counts for the residency line when we don't know which they are
-  if (have.has('landlord')) have.add('residency');
-  if (have.has('residency') && a && a.housing === 'rents') have.add('landlord');
+  if (have.has('landlord') && !(a && a.req)) have.add('residency');
+  if (have.has('residency') && a && !a.req && housingOf(a) === 'rents') have.add('landlord');
   const missing = REQ.filter(([k]) => !have.has(k));
   const why = a ? [
-    a.housing ? 'they ' + a.housing : 'housing not known from their application',
-    a.has_other_dogs === true ? 'they have other dogs'
+    a.req ? 'what JD asked for when he approved them' : a.housing ? 'housing: ' + a.housing : 'housing not known from their application',
+    a.req ? '' : a.has_other_dogs === true ? 'they have other dogs'
       : a.has_other_dogs === false ? 'no other pets' : 'other pets not known',
-  ].join(' · ') : '';
+  ].filter(Boolean).join(' · ') : '';
   return `
     ${why ? `<p style="font-size:.82rem;color:var(--blue);margin-bottom:.6rem">
       Tailored to their application — ${esc(why)}.</p>` : ''}
@@ -1287,14 +1299,16 @@ function checklist(docs, who, a) {
 
 function askText(who, docs, a) {
   const have = new Set((docs || []).map(d => d.doc_type));
-  if (have.has('landlord')) have.add('residency');
+  if (have.has('landlord') && !(a && a.req)) have.add('residency');
   const missing = requiredFor(a).filter(([k]) => !have.has(k));
   const first = String(who || '').split(' ')[0];
   return `Hi ${first},\n\nThank you for your application with Rockys Rescue Ranch. ` +
     `Before we can move forward, we still need a few things from you:\n\n` +
     missing.map(m => '• ' + m[1]).join('\n') +
-    `\n\nYou can reply to this email with photos and documents attached. ` +
-    `Once we have these we'll set up a time to talk.\n\n` +
+    (a && a.req
+      ? `\n\nPlease upload them here:\n${uploadLink(a.req)}\n\n`
+      : `\n\nYou can reply to this email with photos and documents attached. ` +
+        `Once we have these we'll set up a time to talk.\n\n`) +
     `Thank you,\nRockys Rescue Ranch Foundation\n(214) 699-7648\ninfo@rockysrescueranch.org`;
 }
 
@@ -1424,6 +1438,96 @@ async function savePersonNote(kind, id) {
   loadNotes(kind, id);
 }
 
+// ---------- approve an applicant, and their upload link ----------
+const uploadLink = q => 'https://rockysrescueranch.org/paperwork.html?t=' + q.token;
+const linkDead = q => new Date(q.expires_at) < new Date();
+const appPill = a => a.status === 'approved_pending_paperwork'
+  ? (a.req && a.req.status === 'complete' ? '<span class="pill green">approved · paperwork in</span>'
+    : a.req && linkDead(a.req) ? '<span class="pill red">approved · link ran out</span>'
+    : '<span class="pill gold">approved · waiting on paperwork</span>')
+  : a.status === 'open' ? '<span class="pill green">open</span>'
+  : a.status === 'adopted' ? '<span class="pill gold">adopted</span>'
+  : a.status === 'not eligible' ? '<span class="pill red">not eligible</span>'
+  : `<span class="pill">${esc(a.status)}</span>`;
+
+function linkText(a) {
+  const first = String(a.applicant_name || '').trim().split(/\s+/)[0] || 'there';
+  const need = requiredFor(a).map(([k]) => '• ' + ({ landlord: 'Permission from your landlord or the home\'s owner for a large dog',
+    residency: 'Proof of residence, such as a mortgage statement or deed',
+    vet_records: 'Vet records for the dogs you have now' })[k]).join('\n');
+  return `Hi ${first},\n\nIt was good talking with you. We would like to move forward with your application` +
+    ` and just need a few things:\n\n${need}\n\nYou can upload them from your phone or computer here:\n${uploadLink(a.req)}\n\n` +
+    `The link works until ${new Date(a.req.expires_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}.` +
+    ` Any trouble, call or text (214) 699-7648.\n\nThank you,\nRockys Rescue Ranch Foundation`;
+}
+
+function approveBlock(a) {
+  const approved = a.status === 'approved_pending_paperwork' && a.req;
+  if (!approved && !['open', 'test'].includes(a.status)) return '';
+  if (!approved && !IS_DIRECTOR) return '';
+  const h = housingOf(a), q = a.req;
+  const dogsIn = a.has_other_dogs === true || (a.has_other_dogs !== false
+    && /\b(dogs?|pupp(y|ies)|danes?|corsos?|shepherds?|labs?|terriers?|pit ?bulls?|bull(y|dog)|mix)\b/i.test(a.other_pets || '')
+    && !/\bno (other )?dogs?\b/i.test(a.other_pets || ''));
+  const pre = approved ? [q.need_landlord_letter, q.need_proof_of_address, q.need_vet_records]
+    : [h !== 'owns' && h !== '', h === 'owns' || h === '', dogsIn];
+  const tick = (id, on, text) => `<label for="${id}" style="display:flex;gap:.6rem;align-items:flex-start;font-weight:400;
+    margin:.45rem 0;font-size:.97rem"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}
+    style="width:auto;margin:.3rem 0 0;flex-shrink:0"> <span>${text}</span></label>`;
+  const picks = tick('ap_land', pre[0], 'Landlord or owner permission for a large dog')
+    + tick('ap_home', pre[1], 'Proof of residence') + tick('ap_vet', pre[2], 'Vet records for the dogs they have');
+  if (!approved) return `
+  <div class="panel" style="margin-top:1.4rem">
+    <h3>Approve this applicant</h3>
+    <p style="font-size:.92rem;margin-bottom:.6rem">Once you've talked with them and want to go ahead. This makes them a private
+      upload link. Nothing is sent until you send it. Ask them for:</p>
+    ${picks}
+    <button class="btn" id="approve" style="margin-top:.8rem">Approve and make their link</button>
+    <p class="msg" id="apmsg"></p>
+  </div>`;
+  const dead = linkDead(q), btn = 'display:inline-block;width:auto;text-decoration:none;padding:.55rem 1rem;font-size:.93rem';
+  const digits = String(a.phone || '').replace(/[^\d+]/g, ''), text = linkText(a);
+  return `
+  <div class="panel" style="margin-top:1.4rem">
+    <h3>Approved</h3>
+    <p style="font-size:.92rem;margin-bottom:.8rem">${dead ? '<b style="color:var(--barn)">Their upload link has run out.</b>'
+      : 'Their upload link works until ' + esc(new Date(q.expires_at).toLocaleDateString()) + '.'}
+      ${q.first_opened_at ? 'They opened it ' + esc(new Date(q.first_opened_at).toLocaleDateString()) + '.' : 'They have not opened it yet.'}</p>
+    ${dead ? '' : `<div style="display:flex;flex-wrap:wrap;gap:.5rem">
+      ${digits ? `<a class="btn" style="${btn}" href="sms:${raw(digits)}?&body=${encodeURIComponent(text)}">Text it</a>` : ''}
+      ${a.email ? `<a class="btn" style="${btn}" href="mailto:${raw(String(a.email).trim())}?subject=${encodeURIComponent('Next step with Rockys Rescue Ranch')}&body=${encodeURIComponent(text)}">Email it</a>` : ''}
+      <button class="btn" style="${btn}" id="aplink">Copy the message</button></div>`}
+    ${IS_DIRECTOR ? `<details style="margin-top:1rem"${dead ? ' open' : ''}><summary style="cursor:pointer;font-size:.92rem">Change what they owe, renew the link, or undo</summary>
+      ${picks}
+      <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem">
+      <button class="btn" style="${btn}" id="approve">Save and renew for 30 days</button>
+      <button class="btn" style="${btn};background:none;color:var(--barn);border:1px solid var(--barn)" id="unapprove">Undo approval</button></div>
+    </details>` : ''}
+    <p class="msg" id="apmsg"></p>
+  </div>`;
+}
+
+function wireApprove(a) {
+  const m = document.getElementById('apmsg'), on = id => document.getElementById(id);
+  const run = async (btn, fn, args) => {
+    btn.disabled = true; m.textContent = 'Saving…'; m.className = 'msg ok';
+    const { error } = await db.rpc(fn, args);
+    if (error) { btn.disabled = false; m.textContent = error.message; m.className = 'msg err'; return; }
+    await load();
+    openApplicant(a.id);
+  };
+  if (on('approve')) on('approve').addEventListener('click', e => run(e.target, 'open_paperwork',
+    { app_id: a.id, landlord: on('ap_land').checked, proof: on('ap_home').checked, vet: on('ap_vet').checked }));
+  if (on('unapprove')) on('unapprove').addEventListener('click', e => {
+    if (e.target.dataset.sure) return run(e.target, 'cancel_paperwork', { app_id: a.id });
+    e.target.dataset.sure = 1; e.target.textContent = 'Tap again to turn off their link';
+  });
+  if (on('aplink')) on('aplink').addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(linkText(a)); e.target.textContent = 'Copied'; }
+    catch { m.textContent = uploadLink(a.req); m.className = 'msg ok'; }
+  });
+}
+
 function openApplicant(id) {
   const a = APPS.find(x => String(x.id) === String(id));
   if (!a) return;
@@ -1432,10 +1536,7 @@ function openApplicant(id) {
     <div class="inner">
       <h2>${esc(a.applicant_name)}</h2>
       <div class="vit">${esc(where)}${a.submitted_at ? ' · applied ' + esc(a.submitted_at) : ''}</div>
-      ${a.status === 'open' ? '<span class="pill green">open</span>'
-        : a.status === 'adopted' ? '<span class="pill gold">adopted</span>'
-        : a.status === 'not eligible' ? '<span class="pill red">not eligible</span>'
-        : `<span class="pill">${esc(a.status)}</span>`}
+      ${appPill(a)}
       <dl>
         ${row('Phone', a.phone)}
         ${row('Email', a.email)}
@@ -1449,10 +1550,12 @@ function openApplicant(id) {
         ${row('Came from', a.source)}
         ${row('On file', a.notes)}
       </dl>
+      ${approveBlock(a)}
       ${fileBlock('application', a.id, a.applicant_name)}
       <button id="closes">Close</button>
     </div>`;
   openSheet('application', a.id, a.applicant_name, a);
+  wireApprove(a);
 }
 
 function openPerson(id) {
@@ -1566,7 +1669,7 @@ const topN = (rows, key, n = 6) => {
 
 // ---------- data ----------
 async function load() {
-  const [dogs, vet, apps, fees, people, dons, spend, spendDog, intakes] = await Promise.all([
+  const [dogs, vet, apps, fees, people, dons, spend, spendDog, intakes, reqs, dir] = await Promise.all([
     db.from('v_all_dogs').select('*'),
     db.from('v_vetting_due').select('*'),
     db.from('applications').select('*').order('applicant_name'),
@@ -1576,13 +1679,17 @@ async function load() {
     db.from('v_vetting_spend').select('*'),
     db.from('v_vetting_spend_by_dog').select('*'),
     db.from('v_intakes').select('*'),
+    db.from('document_requests').select('*').neq('status', 'cancelled').order('id'),
+    db.rpc('is_director'),
   ]);
+  IS_DIRECTOR = dir.data === true;
   const SP = (spend.data || [])[0] || {};
   const SPD = spendDog.data || [];
   renderIntakes(intakes.data || []);
 
   DOGS = dogs.data || [];
   const A = apps.data || [], F = fees.data || [], V = vet.data || [];
+  (reqs.data || []).forEach(q => { const a = A.find(x => x.id === q.application_id); if (a) a.req = q; });
   const inCare = DOGS.filter(d => !['adopted','transferred','deceased'].includes(d.status));
   const gone = DOGS.filter(d => d.status === 'adopted');
   const open = A.filter(a => a.status === 'open');
@@ -1668,9 +1775,7 @@ async function load() {
 
   table('#apps', A.filter(a => a.status !== 'adopted'), [
     {h:'Applicant', f:r => `<a href="#" class="opena" data-id="${r.id}"><b>${esc(r.applicant_name)}</b></a>`},
-    {h:'Status', f:r => r.status === 'open' ? '<span class="pill green">open</span>'
-      : r.status === 'not eligible' ? '<span class="pill red">not eligible</span>'
-      : `<span class="pill">${esc(r.status)}</span>`},
+    {h:'Status', f:appPill},
     {h:'Applied', k:'submitted_at'},
     {h:'Dog wanted', k:'dog_wanted'},
     {h:'Where', f:r => esc([r.city, r.state].filter(Boolean).join(', '))},
@@ -1702,8 +1807,8 @@ async function load() {
   const byApp = {};
   (alldocs || []).forEach(d => {
     (byApp[d.application_id] = byApp[d.application_id] || new Set()).add(d.doc_type); });
-  const started = A.filter(a => byApp[a.id] && a.status !== 'not eligible' && a.status !== 'closed')
-    .map(a => { const h = new Set(byApp[a.id]); if (h.has('landlord')) h.add('residency');
+  const started = A.filter(a => (byApp[a.id] || a.req) && a.status !== 'not eligible' && a.status !== 'closed')
+    .map(a => { const h = new Set(byApp[a.id]); if (h.has('landlord') && !a.req) h.add('residency');
         return { ...a, missing: requiredFor(a).filter(([k]) => !h.has(k)) }; })
     .filter(a => a.missing.length)
     .sort((x, y) => x.missing.length - y.missing.length);

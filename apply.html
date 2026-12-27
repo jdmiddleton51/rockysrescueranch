@@ -162,18 +162,6 @@ footer .footer-logo img{height:72px;width:72px;object-fit:contain;background:var
         <div class="field"><label>Landlord name</label><input type="text" name="landlord_name"></div>
         <div class="field"><label>Landlord phone</label><input type="tel" name="landlord_phone"></div>
       </div>
-      <div class="field">
-        <label>Copy of your lease showing the pet policy
-          <span class="hint">Photo or PDF, up to 10 MB</span></label>
-        <input type="file" name="lease" accept="image/*,application/pdf">
-      </div>
-    </div>
-    <div id="ownBlock" class="conditional">
-      <div class="field">
-        <label>Proof of ownership
-          <span class="hint">Deed or mortgage statement — photo or PDF, up to 10 MB</span></label>
-        <input type="file" name="ownership" accept="image/*,application/pdf">
-      </div>
     </div>
     <div class="field">
       <label>Do you have a fenced yard?</label>
@@ -353,14 +341,12 @@ const SB_URL = 'https://ttuascspqspmjaeeoxwz.supabase.co';
 const SB_KEY = 'sb_publishable_e7lZXGa-9bKlL03tXUXR2A_AhJ3dPOw';
 const db = supabase.createClient(SB_URL, SB_KEY);
 
-// show the landlord / ownership block to match the housing answer
+// show the landlord block to match the housing answer
 const rentBlock = document.getElementById('rentBlock');
-const ownBlock  = document.getElementById('ownBlock');
 document.querySelectorAll('input[name=housing]').forEach(r =>
   r.addEventListener('change', e => {
     const v = e.target.value;
     rentBlock.classList.toggle('on', v === 'Rent' || v === 'Live with family');
-    ownBlock.classList.toggle('on',  v === 'Own');
   }));
 
 const form = document.getElementById('f');
@@ -372,15 +358,6 @@ function ticked(name) {
          .map(i => i.value).join(', ') || null;
 }
 
-async function upload(input, who) {
-  const file = input.files && input.files[0];
-  if (!file) return null;
-  const safe = (who + '-' + Date.now() + '-' + file.name).replace(/[^a-zA-Z0-9._-]/g, '_');
-  const { data, error } = await db.storage.from('application-docs').upload(safe, file);
-  if (error) { console.warn('upload failed', error); return null; }
-  return data.path;
-}
-
 form.addEventListener('submit', async e => {
   e.preventDefault();
   btn.disabled = true;
@@ -388,14 +365,6 @@ form.addEventListener('submit', async e => {
   msg.textContent = 'Sending…';
 
   const fd = new FormData(form);
-  const name = (fd.get('applicant_name') || 'applicant').toString();
-
-  let lease_url = null, ownership_url = null;
-  try {
-    lease_url     = await upload(form.lease, name + '-lease');
-    ownership_url = await upload(form.ownership, name + '-ownership');
-  } catch (_) { /* uploads are best effort; never block the application */ }
-
   const row = {
     source: 'website',
     status: 'open',
@@ -414,7 +383,6 @@ form.addEventListener('submit', async e => {
     large_dog_permission: fd.get('large_dog_permission') || null,
     landlord_name:   fd.get('landlord_name') || null,
     landlord_phone:  fd.get('landlord_phone') || null,
-    lease_url, ownership_url,
     fenced_yard:     fd.get('fenced_yard') === 'Yes' ? true
                    : fd.get('fenced_yard') === 'No'  ? false : null,
     livestock:       fd.get('livestock') || null,
