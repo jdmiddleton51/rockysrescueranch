@@ -6,7 +6,7 @@
   const URL = 'https://ttuascspqspmjaeeoxwz.supabase.co/rest/v1/dogs';
   const KEY = 'sb_publishable_e7lZXGa-9bKlL03tXUXR2A_AhJ3dPOw';
   const COLS = 'id,name,breed,sex,status,photo_url,adopted_date,web_vitals,web_blurb,web_facts,web_alt,web_photo_pos,web_detail,web_sort';
-  const APPLY = 'https://form.jotform.com/262514500159047';
+  const APPLY = 'apply.html';
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const lines = s => esc(s).replace(/\n/g, '<br>');

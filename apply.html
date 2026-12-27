@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adoption &amp; Foster Application — Rockys Rescue Ranch Foundation</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--barn:#A8322C;--wood:#7A4F2D;--cream:#F5EFE0;--slate:#2E2D32;
+      --blue-dane:#5A5862;--gold:#C8952A;--white:#fff;--light:#F9F6F0}
+body{font-family:'Source Sans 3',sans-serif;background:var(--light);color:var(--slate);line-height:1.6}
+nav{background:var(--slate);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:.75rem;text-decoration:none}
+.nav-logo img{height:46px;width:46px;object-fit:contain;background:var(--cream);border-radius:50%;padding:3px}
+.nav-logo span{font-family:'Playfair Display',serif;font-weight:700;font-size:1.1rem;color:var(--cream);line-height:1.2}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{color:var(--cream);text-decoration:none;font-weight:500;font-size:.95rem;opacity:.85}
+.nav-links a.cta{background:var(--barn);color:#fff;padding:.4rem 1.1rem;border-radius:4px;opacity:1;font-weight:600}
+.page-head{background:var(--slate);padding:3rem 2rem;text-align:center}
+.page-head .eyebrow{font-size:.8rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem}
+.page-head h1{font-family:'Playfair Display',serif;font-size:clamp(1.9rem,4vw,2.8rem);font-weight:900;color:#fff;line-height:1.15}
+.page-head p{color:rgba(245,239,224,.85);max-width:620px;margin:1rem auto 0}
+section{padding:3rem 2rem}
+.container{max-width:760px;margin:0 auto}
+form{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:2.25rem}
+fieldset{border:none;margin-bottom:2.25rem}
+legend{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;margin-bottom:.35rem;color:var(--slate)}
+.legend-note{color:var(--blue-dane);font-size:.92rem;margin-bottom:1.25rem}
+.field{margin-bottom:1.35rem}
+label{display:block;font-weight:600;font-size:.97rem;margin-bottom:.35rem}
+.hint{display:block;font-weight:400;color:var(--blue-dane);font-size:.88rem;margin-top:.1rem}
+.req{color:var(--barn)}
+input[type=text],input[type=email],input[type=tel],input[type=number],select,textarea{
+  width:100%;padding:.65rem .75rem;border:1.5px solid #d8d3c8;border-radius:5px;
+  font-family:inherit;font-size:1rem;background:#fff;color:var(--slate)}
+textarea{min-height:92px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--barn)}
+input[type=file]{width:100%;padding:.5rem 0;font-family:inherit;font-size:.95rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:1rem}
+.choices{display:flex;flex-wrap:wrap;gap:.5rem .35rem;margin-top:.3rem}
+.choices label{display:inline-flex;align-items:center;gap:.4rem;font-weight:400;
+  border:1.5px solid #d8d3c8;border-radius:20px;padding:.35rem .85rem;cursor:pointer;margin:0;font-size:.95rem}
+.choices input{accent-color:var(--barn)}
+.choices label:has(input:checked){border-color:var(--barn);background:#fdf4f3}
+.stack{display:flex;flex-direction:column;gap:.4rem;margin-top:.3rem}
+.stack label{display:flex;align-items:flex-start;gap:.5rem;font-weight:400;margin:0;font-size:.97rem}
+.conditional{display:none;border-left:3px solid var(--gold);padding-left:1rem;margin-top:.5rem}
+.conditional.on{display:block}
+.btn{display:inline-block;padding:.8rem 2rem;border-radius:4px;font-weight:600;font-size:1.05rem;
+  text-decoration:none;border:none;cursor:pointer;font-family:inherit}
+.btn-primary{background:var(--barn);color:#fff}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed}
+#msg{margin-top:1rem;font-weight:600}
+#msg.err{color:var(--barn)}
+.done{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:3rem 2.25rem;text-align:center}
+.done h2{font-family:'Playfair Display',serif;font-size:1.9rem;margin-bottom:.75rem}
+.done p{max-width:520px;margin:0 auto .75rem;color:#4a4a50}
+footer{background:var(--slate);color:rgba(245,239,224,.65);text-align:center;padding:2.5rem 2rem;font-size:.85rem}
+footer a{color:rgba(245,239,224,.65)}
+footer .footer-logo img{height:72px;width:72px;object-fit:contain;background:var(--cream);border-radius:50%;padding:5px;margin-bottom:1rem}
+@media(max-width:700px){
+  .row,.row3{grid-template-columns:1fr}
+  form{padding:1.5rem 1.25rem}
+  nav{height:auto;flex-wrap:wrap;padding:.6rem 1rem;row-gap:.5rem}
+  .nav-links{width:100%;justify-content:space-between;gap:.4rem;font-size:.85rem}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <img src="images/web/logo_doghouse.jpg" alt="Rockys Rescue Ranch">
+    <span>Rockys<br>Rescue Ranch</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html#story">Our Story</a></li>
+    <li><a href="adoptable.html">Adoptable Dogs</a></li>
+    <li><a href="dogs.html">Meet the Dogs</a></li>
+    <li><a href="index.html#donate" class="cta">Donate</a></li>
+  </ul>
+</nav>
+
+<div class="page-head">
+  <p class="eyebrow">Adopt or Foster</p>
+  <h1>Application</h1>
+  <p>Tell us about your home and what you are looking for. We read every application and we will get back to you either way.</p>
+</div>
+
+<section>
+<div class="container">
+
+<form id="f">
+
+  <fieldset>
+    <legend>About you</legend>
+    <div class="field">
+      <label>Name of the dog you are interested in
+        <span class="hint">Leave blank if you are open to any dog</span></label>
+      <input type="text" name="dog_wanted">
+    </div>
+    <div class="field">
+      <label>What type of application is this? <span class="req">*</span></label>
+      <div class="choices">
+        <label><input type="radio" name="app_type" value="Adopt" required> Adopt</label>
+        <label><input type="radio" name="app_type" value="Foster"> Foster</label>
+        <label><input type="radio" name="app_type" value="Either"> Either</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Your full name <span class="req">*</span></label>
+      <input type="text" name="applicant_name" required>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Email <span class="req">*</span></label>
+        <input type="email" name="email" required>
+      </div>
+      <div class="field">
+        <label>Phone <span class="req">*</span></label>
+        <input type="tel" name="phone" required>
+      </div>
+    </div>
+    <div class="field">
+      <label>Street address</label>
+      <input type="text" name="address">
+    </div>
+    <div class="row3">
+      <div class="field"><label>City</label><input type="text" name="city"></div>
+      <div class="field"><label>State</label><input type="text" name="state" maxlength="20"></div>
+      <div class="field"><label>ZIP</label><input type="text" name="zip" maxlength="12"></div>
+    </div>
+    <div class="field">
+      <label>Emergency contact
+        <span class="hint">Someone who does not live with you — name and phone</span></label>
+      <input type="text" name="emergency_contact">
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Your home</legend>
+    <div class="field">
+      <label>What is your current housing situation? <span class="req">*</span></label>
+      <div class="choices">
+        <label><input type="radio" name="housing" value="Own" required> I own</label>
+        <label><input type="radio" name="housing" value="Rent"> I rent</label>
+        <label><input type="radio" name="housing" value="Live with family"> Live with family</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Do you have permission to have large dogs, over 100 lb, where you live?</label>
+      <div class="choices">
+        <label><input type="radio" name="large_dog_permission" value="Yes"> Yes</label>
+        <label><input type="radio" name="large_dog_permission" value="No"> No</label>
+        <label><input type="radio" name="large_dog_permission" value="Not sure"> Not sure</label>
+      </div>
+    </div>
+    <div id="rentBlock" class="conditional">
+      <div class="row">
+        <div class="field"><label>Landlord name</label><input type="text" name="landlord_name"></div>
+        <div class="field"><label>Landlord phone</label><input type="tel" name="landlord_phone"></div>
+      </div>
+      <div class="field">
+        <label>Copy of your lease showing the pet policy
+          <span class="hint">Photo or PDF, up to 10 MB</span></label>
+        <input type="file" name="lease" accept="image/*,application/pdf">
+      </div>
+    </div>
+    <div id="ownBlock" class="conditional">
+      <div class="field">
+        <label>Proof of ownership
+          <span class="hint">Deed or mortgage statement — photo or PDF, up to 10 MB</span></label>
+        <input type="file" name="ownership" accept="image/*,application/pdf">
+      </div>
+    </div>
+    <div class="field">
+      <label>Do you have a fenced yard?</label>
+      <div class="choices">
+        <label><input type="radio" name="fenced_yard" value="Yes"> Yes</label>
+        <label><input type="radio" name="fenced_yard" value="No"> No</label>
+        <label><input type="radio" name="fenced_yard" value="Partially"> Partially</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Do you own livestock or other farm animals?</label>
+      <input type="text" name="livestock" placeholder="If yes, what?">
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Who lives with you</legend>
+    <div class="field">
+      <label>Everyone living in your home
+        <span class="hint">Name, age and relationship for each person</span></label>
+      <textarea name="household"></textarea>
+    </div>
+    <div class="field">
+      <label>All animals currently in your home
+        <span class="hint">Name, species, breed, age, sex, and spayed or neutered</span></label>
+      <textarea name="other_pets"></textarea>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Veterinarian and references</legend>
+    <p class="legend-note">If you have never had a pet, write "first-time pet owner" and we will talk it through.</p>
+    <div class="row">
+      <div class="field"><label>Veterinary clinic name</label><input type="text" name="vet_clinic"></div>
+      <div class="field"><label>Clinic phone</label><input type="tel" name="vet_phone"></div>
+    </div>
+    <div class="field">
+      <label>At least two personal references
+        <span class="hint">Not living with you — name, relationship, and phone or email</span></label>
+      <textarea name="references_text"></textarea>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Your experience</legend>
+    <div class="field">
+      <label>Why do you want to adopt or foster a Great Dane?</label>
+      <textarea name="why_dane"></textarea>
+    </div>
+    <div class="field">
+      <label>Have you fostered before? If so, with what rescue?</label>
+      <textarea name="fostered_before"></textarea>
+    </div>
+    <div class="field">
+      <label>Have you ever surrendered or rehomed a pet? If yes, please explain.
+        <span class="hint">We ask everyone. An honest answer does not disqualify you.</span></label>
+      <textarea name="surrendered_before"></textarea>
+    </div>
+    <div class="field">
+      <label>Have you ever had to euthanize a pet? If so, please explain.</label>
+      <textarea name="euthanized_before"></textarea>
+    </div>
+    <div class="field">
+      <label>Have you ever had a pet in training? If yes, please explain.</label>
+      <textarea name="pet_in_training"></textarea>
+    </div>
+    <div class="field">
+      <label>Would you be willing to take your adopted pet to a trainer if needed?</label>
+      <div class="choices">
+        <label><input type="radio" name="willing_trainer" value="Yes"> Yes</label>
+        <label><input type="radio" name="willing_trainer" value="No"> No</label>
+        <label><input type="radio" name="willing_trainer" value="Maybe"> Maybe</label>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Day to day</legend>
+    <div class="field">
+      <label>How many hours a day will the dog be left alone?</label>
+      <input type="text" name="hours_alone">
+    </div>
+    <div class="field">
+      <label>Where will the dog sleep at night?</label>
+      <input type="text" name="where_sleep">
+    </div>
+    <div class="field">
+      <label>Are you willing to let the dog settle away from your other animals for several days before introductions?</label>
+      <div class="choices">
+        <label><input type="radio" name="willing_acclimate" value="Yes"> Yes</label>
+        <label><input type="radio" name="willing_acclimate" value="No"> No</label>
+        <label><input type="radio" name="willing_acclimate" value="No other animals"> No other animals</label>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>What you are looking for</legend>
+    <div class="field">
+      <label>Sex preference</label>
+      <div class="choices">
+        <label><input type="radio" name="gender_pref" value="Male"> Male</label>
+        <label><input type="radio" name="gender_pref" value="Female"> Female</label>
+        <label><input type="radio" name="gender_pref" value="No preference"> No preference</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Age preference</label>
+      <div class="choices">
+        <label><input type="checkbox" name="age_pref" value="Puppy"> Puppy</label>
+        <label><input type="checkbox" name="age_pref" value="Young adult"> Young adult</label>
+        <label><input type="checkbox" name="age_pref" value="Adult"> Adult</label>
+        <label><input type="checkbox" name="age_pref" value="Senior"> Senior</label>
+        <label><input type="checkbox" name="age_pref" value="No preference"> No preference</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>What personality are you looking for?</label>
+      <textarea name="personality_wanted"></textarea>
+    </div>
+    <div class="field">
+      <label>Some dogs have quirks. Which are you comfortable with?
+        <span class="hint">Tick all that apply</span></label>
+      <div class="stack">
+        <label><input type="checkbox" name="quirks_ok" value="Separation anxiety"> Separation anxiety</label>
+        <label><input type="checkbox" name="quirks_ok" value="Not house trained yet"> Not house trained yet</label>
+        <label><input type="checkbox" name="quirks_ok" value="Fearful or shy"> Fearful or shy</label>
+        <label><input type="checkbox" name="quirks_ok" value="Resource guarding food or toys"> Resource guarding food or toys</label>
+        <label><input type="checkbox" name="quirks_ok" value="Needs slow introductions"> Needs slow introductions</label>
+        <label><input type="checkbox" name="quirks_ok" value="Ongoing medical needs"> Ongoing medical needs</label>
+        <label><input type="checkbox" name="quirks_ok" value="Senior or hospice care"> Senior or hospice care</label>
+        <label><input type="checkbox" name="quirks_ok" value="Bite history"> Bite history</label>
+        <label><input type="checkbox" name="quirks_ok" value="Only dog in the home"> Must be the only dog</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>If other, please list below</label>
+      <input type="text" name="quirks_other">
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Anything else</legend>
+    <div class="field">
+      <label>Anything else you would like us to know?</label>
+      <textarea name="additional_comments"></textarea>
+    </div>
+  </fieldset>
+
+  <button type="submit" class="btn btn-primary" id="go">Submit application</button>
+  <div id="msg"></div>
+</form>
+
+<div class="done" id="done" style="display:none">
+  <h2>Thank you</h2>
+  <p>Your application is in. We read every one, and we will be in touch either way.</p>
+  <p>If you have questions in the meantime, email
+     <a href="mailto:info@rockysrescueranch.org">info@rockysrescueranch.org</a>
+     or call (214) 699-7648.</p>
+  <p style="margin-top:1.5rem"><a href="adoptable.html" class="btn btn-primary">Back to the dogs</a></p>
+</div>
+
+</div>
+</section>
+
+<footer>
+  <div class="footer-logo"><img src="images/web/logo_doghouse.jpg" alt="Rockys Rescue Ranch"></div>
+  <p><strong style="color:var(--cream)">Rockys Rescue Ranch Foundation</strong></p>
+  <p style="margin-top:.75rem">501(c)(3) Nonprofit &middot; EIN 42-3041982 &middot; Dallas, TX</p>
+  <p style="margin-top:.5rem"><a href="mailto:info@rockysrescueranch.org">info@rockysrescueranch.org</a></p>
+  <p style="margin-top:.35rem"><a href="tel:+12146997648">(214) 699-7648</a></p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+const SB_URL = 'https://ttuascspqspmjaeeoxwz.supabase.co';
+const SB_KEY = 'sb_publishable_e7lZXGa-9bKlL03tXUXR2A_AhJ3dPOw';
+const db = supabase.createClient(SB_URL, SB_KEY);
+
+// show the landlord / ownership block to match the housing answer
+const rentBlock = document.getElementById('rentBlock');
+const ownBlock  = document.getElementById('ownBlock');
+document.querySelectorAll('input[name=housing]').forEach(r =>
+  r.addEventListener('change', e => {
+    const v = e.target.value;
+    rentBlock.classList.toggle('on', v === 'Rent' || v === 'Live with family');
+    ownBlock.classList.toggle('on',  v === 'Own');
+  }));
+
+const form = document.getElementById('f');
+const btn  = document.getElementById('go');
+const msg  = document.getElementById('msg');
+
+function ticked(name) {
+  return [...form.querySelectorAll(`input[name="${name}"]:checked`)]
+         .map(i => i.value).join(', ') || null;
+}
+
+async function upload(input, who) {
+  const file = input.files && input.files[0];
+  if (!file) return null;
+  const safe = (who + '-' + Date.now() + '-' + file.name).replace(/[^a-zA-Z0-9._-]/g, '_');
+  const { data, error } = await db.storage.from('application-docs').upload(safe, file);
+  if (error) { console.warn('upload failed', error); return null; }
+  return data.path;
+}
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  btn.disabled = true;
+  msg.className = '';
+  msg.textContent = 'Sending…';
+
+  const fd = new FormData(form);
+  const name = (fd.get('applicant_name') || 'applicant').toString();
+
+  let lease_url = null, ownership_url = null;
+  try {
+    lease_url     = await upload(form.lease, name + '-lease');
+    ownership_url = await upload(form.ownership, name + '-ownership');
+  } catch (_) { /* uploads are best effort; never block the application */ }
+
+  const row = {
+    source: 'website',
+    status: 'open',
+    submitted_at: new Date().toISOString().slice(0, 10),
+    applicant_name:  fd.get('applicant_name') || null,
+    email:           fd.get('email') || null,
+    phone:           fd.get('phone') || null,
+    address:         fd.get('address') || null,
+    city:            fd.get('city') || null,
+    state:           fd.get('state') || null,
+    zip:             fd.get('zip') || null,
+    dog_wanted:      fd.get('dog_wanted') || null,
+    app_type:        fd.get('app_type') || null,
+    emergency_contact: fd.get('emergency_contact') || null,
+    housing:         fd.get('housing') || null,
+    large_dog_permission: fd.get('large_dog_permission') || null,
+    landlord_name:   fd.get('landlord_name') || null,
+    landlord_phone:  fd.get('landlord_phone') || null,
+    lease_url, ownership_url,
+    fenced_yard:     fd.get('fenced_yard') === 'Yes' ? true
+                   : fd.get('fenced_yard') === 'No'  ? false : null,
+    livestock:       fd.get('livestock') || null,
+    household:       fd.get('household') || null,
+    other_pets:      fd.get('other_pets') || null,
+    vet_clinic:      fd.get('vet_clinic') || null,
+    vet_phone:       fd.get('vet_phone') || null,
+    references_text: fd.get('references_text') || null,
+    why_dane:        fd.get('why_dane') || null,
+    fostered_before: fd.get('fostered_before') || null,
+    surrendered_before: fd.get('surrendered_before') || null,
+    euthanized_before:  fd.get('euthanized_before') || null,
+    pet_in_training: fd.get('pet_in_training') || null,
+    willing_trainer: fd.get('willing_trainer') || null,
+    hours_alone:     fd.get('hours_alone') || null,
+    where_sleep:     fd.get('where_sleep') || null,
+    willing_acclimate: fd.get('willing_acclimate') || null,
+    gender_pref:     fd.get('gender_pref') || null,
+    age_pref:        ticked('age_pref'),
+    personality_wanted: fd.get('personality_wanted') || null,
+    quirks_ok:       ticked('quirks_ok'),
+    quirks_other:    fd.get('quirks_other') || null,
+    additional_comments: fd.get('additional_comments') || null
+  };
+
+  const { error } = await db.from('applications').insert(row);
+
+  if (error) {
+    console.error(error);
+    btn.disabled = false;
+    msg.className = 'err';
+    msg.textContent = 'Something went wrong sending that. Please email info@rockysrescueranch.org and we will sort it out.';
+    return;
+  }
+
+  form.style.display = 'none';
+  document.getElementById('done').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+</script>
+</body>
+</html>
