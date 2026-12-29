@@ -1235,10 +1235,11 @@ let APPS = [], PEOPLE = [], SHEET_WHO = '', SHEET_APP = null, IS_DIRECTOR = fals
 const ALL_ITEMS = [
   ['home_inside',  'Photos inside the home'],
   ['home_outside', 'Photos outside the home'],
+  ['yard',         'Photos of the yard'],
   ['fence',        'Photos of the fence'],
   ['residency',    'Proof of ownership or a mortgage statement'],
   ['landlord',     'Written landlord permission for a large dog'],
-  ['vet_records',  'Vet records for the dogs they already have'],
+  ['vet_records',  'Vet records for the dogs and cats they already have'],
 ];
 const REQ_LABEL = Object.fromEntries(ALL_ITEMS);
 const REQUIRED = ALL_ITEMS;   // used by the uploader's dropdown
@@ -1249,16 +1250,19 @@ const housingOf = a => {
   const h = String((a && a.housing) || '').trim().toLowerCase();
   return /^rent/.test(h) ? 'rents' : /^own/.test(h) ? 'owns' : h;
 };
+// any dogs or cats in the home? true, false, or null when we do not know
+const petsOf = a => !a ? null : a.has_dogs_or_cats ?? (a.has_other_dogs === true ? true
+  : a.has_other_dogs === false && !/\b(cats?|kittens?)\b/i.test(a.other_pets || '') ? false : null);
 function requiredFor(a) {
   // once JD has approved them, the list is whatever he asked for
-  if (a && a.req) return [a.req.need_landlord_letter && 'landlord', a.req.need_proof_of_address && 'residency',
+  if (a && a.req) return [...(a.req.need_photos || []), a.req.need_landlord_letter && 'landlord', a.req.need_proof_of_address && 'residency',
     a.req.need_vet_records && 'vet_records'].filter(Boolean).map(k => [k, REQ_LABEL[k]]);
-  const need = [['home_inside'], ['home_outside'], ['fence']].map(([k]) => [k, REQ_LABEL[k]]);
-  if (a && housingOf(a) === 'rents') need.push(['landlord', REQ_LABEL.landlord]);
-  else if (a && ['owns', 'lives with family', 'live with family'].includes(housingOf(a)))
+  const need = [['home_inside'], ['home_outside'], ['yard'], ['fence']].map(([k]) => [k, REQ_LABEL[k]]);
+  if (a && ['rents', 'lives with family', 'live with family'].includes(housingOf(a))) need.push(['landlord', REQ_LABEL.landlord]);
+  else if (a && housingOf(a) === 'owns')
     need.push(['residency', REQ_LABEL.residency]);
   else need.push(['residency', 'Proof of ownership, or landlord permission if they rent']);
-  if (!a || a.has_other_dogs !== false) need.push(['vet_records', REQ_LABEL.vet_records]);
+  if (petsOf(a) !== false) need.push(['vet_records', REQ_LABEL.vet_records]);
   return need;
 }
 
@@ -1267,12 +1271,11 @@ function checklist(docs, who, a) {
   const have = new Set((docs || []).map(d => d.doc_type));
   // either proof counts for the residency line when we don't know which they are
   if (have.has('landlord') && !(a && a.req)) have.add('residency');
-  if (have.has('residency') && a && !a.req && housingOf(a) === 'rents') have.add('landlord');
   const missing = REQ.filter(([k]) => !have.has(k));
   const why = a ? [
     a.req ? 'what JD asked for when he approved them' : a.housing ? 'housing: ' + a.housing : 'housing not known from their application',
-    a.req ? '' : a.has_other_dogs === true ? 'they have other dogs'
-      : a.has_other_dogs === false ? 'no other pets' : 'other pets not known',
+    a.req ? '' : petsOf(a) === true ? 'they have dogs or cats'
+      : petsOf(a) === false ? 'no dogs or cats' : 'dogs and cats not known',
   ].filter(Boolean).join(' · ') : '';
   return `
     ${why ? `<p style="font-size:.82rem;color:var(--blue);margin-bottom:.6rem">
@@ -1465,9 +1468,10 @@ const appPill = a => a.status === 'approved_pending_paperwork'
 
 function linkText(a) {
   const first = String(a.applicant_name || '').trim().split(/\s+/)[0] || 'there';
-  const need = requiredFor(a).map(([k]) => '• ' + ({ landlord: 'Permission from your landlord or the home\'s owner for a large dog',
-    residency: 'Proof of residence, such as a mortgage statement or deed',
-    vet_records: 'Vet records for the dogs you have now' })[k]).join('\n');
+  const need = requiredFor(a).map(([k]) => '• ' + ({ home_inside: 'Pictures inside your home', home_outside: 'Pictures outside your home',
+    yard: 'Pictures of your yard', fence: 'Pictures of your fence', landlord: 'Permission from your landlord or the home\'s owner for a large breed dog',
+    residency: 'Proof that you own your home, such as a mortgage statement or deed',
+    vet_records: 'Vet records for the dogs and cats you have now' })[k]).join('\n');
   return `Hi ${first},\n\nIt was good talking with you. We would like to move forward with your application` +
     ` and just need a few things:\n\n${need}\n\nYou can upload them from your phone or computer here:\n${uploadLink(a.req)}\n\n` +
     `The link works until ${new Date(a.req.expires_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}.` +
@@ -1479,16 +1483,17 @@ function approveBlock(a) {
   if (!approved && !['open', 'test'].includes(a.status)) return '';
   if (!approved && !IS_DIRECTOR) return '';
   const h = housingOf(a), q = a.req;
-  const dogsIn = a.has_other_dogs === true || (a.has_other_dogs !== false
-    && /\b(dogs?|pupp(y|ies)|danes?|corsos?|shepherds?|labs?|terriers?|pit ?bulls?|bull(y|dog)|mix)\b/i.test(a.other_pets || '')
-    && !/\bno (other )?dogs?\b/i.test(a.other_pets || ''));
+  const dogsIn = petsOf(a) === true || (petsOf(a) === null
+    && /\b(cats?|kittens?|dogs?|pupp(y|ies)|danes?|corsos?|shepherds?|labs?|terriers?|pit ?bulls?|bull(y|dog)|mix)\b/i.test(a.other_pets || '')
+    && !/\bno (other )?(dogs?|pets?)\b/i.test(a.other_pets || ''));
   const pre = approved ? [q.need_landlord_letter, q.need_proof_of_address, q.need_vet_records]
     : [h !== 'owns' && h !== '', h === 'owns' || h === '', dogsIn];
   const tick = (id, on, text) => `<label for="${id}" style="display:flex;gap:.6rem;align-items:flex-start;font-weight:400;
     margin:.45rem 0;font-size:.97rem"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}
     style="width:auto;margin:.3rem 0 0;flex-shrink:0"> <span>${text}</span></label>`;
   const picks = tick('ap_land', pre[0], 'Landlord or owner permission for a large dog')
-    + tick('ap_home', pre[1], 'Proof of residence') + tick('ap_vet', pre[2], 'Vet records for the dogs they have');
+    + tick('ap_home', pre[1], 'Proof they own the home') + tick('ap_vet', pre[2], 'Vet records for the dogs and cats they have')
+    + '<p style="font-size:.92rem;margin:.6rem 0 0">Pictures of the home inside and out, the yard and the fence are always asked for. No contract can go out until everything is in.</p>';
   if (!approved) return `
   <div class="panel" style="margin-top:1.4rem">
     <h3>Approve this applicant</h3>

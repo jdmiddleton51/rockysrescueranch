@@ -132,14 +132,21 @@ const db = supabase.createClient(SB_URL, SB_KEY);
 const token = new URLSearchParams(location.search).get('t') || '';
 
 const ITEMS = {
+  home_inside:      ['Pictures inside your home',
+    'The rooms where the dog will live and sleep. You can pick several at once.'],
+  home_outside:     ['Pictures outside your home', 'The front and back of the home.'],
+  yard:             ['Pictures of your yard',
+    'The whole yard. If you do not have one, show us where the dog will go outside.'],
+  fence:            ['Pictures of your fence',
+    'Each side, and the gates. If you do not have a fence, send a picture of the open side of the yard.'],
   landlord_letter:  ['Landlord permission',
-    'A letter, email or lease page from your landlord, or whoever owns the home, saying a large dog over 100 lb is allowed.'],
-  proof_of_address: ['Proof of residence',
+    'A letter, email or lease page from your landlord, or whoever owns the home, saying you may have a large breed dog over 100 lb.'],
+  proof_of_address: ['Proof that you own your home',
     'Something showing you own the home you live in, such as a deed, mortgage statement or property tax bill. Please cover up any account numbers.'],
-  vet_records:      ['Vet records for your dogs',
-    'Recent records for each dog you have now, showing their shots and that they are spayed or neutered.'],
+  vet_records:      ['Vet records for your pets',
+    'Recent records for each dog and cat in your home, showing their shots and that they are spayed or neutered.'],
   other:            ['Anything else (optional)',
-    'Photos of your home and yard, or anything else you would like us to see.']
+    'Anything else you would like us to see.']
 };
 const ERR = {
   too_big:  'That file is over 20 MB. Try a photo of it instead.',
