@@ -153,6 +153,17 @@
       .nav-links { width: 100%; justify-content: space-between; gap: 0.4rem; font-size: 0.85rem; }
       .nav-links a.cta { padding: 0.35rem 0.8rem; }
     }
+    /* laptops and up: fit the opening section to the screen and fill it. Phones keep the rules above. */
+    @media (min-width: 1000px) {
+      .hero { height: calc(100vh - 64px); min-height: 600px; max-height: 900px; }
+      .hero-image img { position: absolute; inset: 0; object-position: center 10%; }
+      .hero-text { padding: 2rem 1.5rem 2rem clamp(3rem, 5vw, 6rem); }
+      .hero-eyebrow { font-size: clamp(0.95rem, 1.1vw, 1.2rem); }
+      .hero-headline { font-size: clamp(2.8rem, 4.9vw, 5.4rem); margin-bottom: 1.5rem; }
+      .hero-sub { font-size: clamp(1.2rem, 1.55vw, 1.6rem); max-width: 34em; line-height: 1.6; }
+      .hero-actions { gap: 1rem; }
+      .hero-actions a { font-size: clamp(1rem, 1.2vw, 1.25rem); padding: 1em 1.7em; }
+    }
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; animation: none !important; }
     }
