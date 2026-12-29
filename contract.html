@@ -90,6 +90,15 @@ footer .footer-logo img{height:72px;width:72px;object-fit:contain;background:var
 .tick:has(input:checked){border-color:#3C7A4B;background:#f3f9f2}
 .tick.miss{border-color:var(--barn);background:#fdf4f3}
 .tick input{width:20px;height:20px;margin-top:.2rem;flex-shrink:0;accent-color:#3C7A4B}
+.paper h4{font-size:1.02rem;margin:1.2rem 0 .3rem;color:var(--wood)}
+.paper ol{margin:0 0 .8rem 1.4rem}
+.paper table{width:100%;border-collapse:collapse;margin:.3rem 0 1.1rem;font-size:.95rem}
+.paper th,.paper td{border:1px solid #d8d3c8;padding:.45rem .6rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.paper th{background:var(--light);width:38%}
+.ini{display:block;margin:.2rem 0 1.2rem auto;min-height:44px;padding:.5rem 1.1rem;border-radius:6px;border:1.5px dashed var(--barn);
+  background:#fff;color:var(--barn);font:600 .97rem 'Source Sans 3',sans-serif;cursor:pointer}
+.ini.on{border:1.5px solid #3C7A4B;color:#2f633c;background:#f3f9f2}
+.ini.miss{background:#fdf4f3;border-style:solid}
 .sig{font-family:'Playfair Display',serif;font-style:italic;font-size:1.7rem;border-bottom:1.5px solid var(--slate);padding-bottom:.15rem;margin-top:.3rem}
 </style>
 </head>
@@ -117,8 +126,14 @@ footer .footer-logo img{height:72px;width:72px;object-fit:contain;background:var
 <section>
 <div class="container">
   <form id="f" style="display:none;background:none;box-shadow:none;padding:0" novalidate>
+    <div class="card" id="inicard">
+      <h2>Your initials</h2>
+      <p>Type them once. As you read, tap each "Initial here" to put them there.</p>
+      <input type="text" id="initials" maxlength="6" autocomplete="off" aria-label="Your initials" style="max-width:9rem;margin-top:.6rem;font-size:1.2rem">
+      <p class="bad" id="inimsg" role="alert"></p>
+    </div>
     <div class="card paper" id="paper"></div>
-    <div class="card">
+    <div class="card" id="repcard">
       <h2>For the rescue</h2>
       <p class="sig" id="repname"></p>
       <p class="small" id="repline"></p>
@@ -167,27 +182,93 @@ async function call(body) {
   return out;
 }
 
+// Same code as format.ts in the "contract" function: what they read here is what the PDF says.
+function parseContract(body) {
+  const out = [], L = body.split(/\r?\n/);
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  let list = null;
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i].trim();
+    if (!/^(- |\d+\. )/.test(l)) list = null;
+    if (!l) continue;
+    let m;
+    if ((m = l.match(/^(#{1,3}) (.+)$/))) out.push({ t: "h", level: m[1].length, text: m[2] });
+    else if (l.startsWith("|")) {
+      const rows = [];
+      while (i < L.length && L[i].trim().startsWith("|")) rows.push(cells(L[i++]));
+      i--;
+      const data = rows.filter((r) => !r.every((c) => /^:?-+:?$/.test(c)));
+      const head = data.shift() ?? [];
+      if (head.includes("Signature")) for (const r of data) out.push({ t: "sign", who: /adopter/i.test(r[0]) ? "adopter" : "rescue" });
+      else out.push({ t: "table", head: head.join() === "Field,Entry" ? null : head, rows: data });
+    } else if (/^\*?_{4,}\s*Initials/.test(l)) out.push({ t: "initials" });
+    else if (/^_{10,}/.test(l)) {
+      let j = i + 1; while (j < L.length && !L[j].trim()) j++;
+      const label = (L[j] ?? "").trim().replace(/\*/g, ""); i = j;
+      out.push({ t: "sign", who: /second adopter/i.test(label) ? "second" : /adopter/i.test(label) ? "adopter" : "rescue", label });
+    } else if (l.startsWith("[ ] ")) out.push({ t: "box", text: l.slice(4) });
+    else if ((m = l.match(/^(- |\d+\. )(.+)$/))) {
+      if (!list) out.push(list = { t: "list", items: [] });
+      list.items.push({ mark: m[1].trim(), text: m[2] });
+    } else out.push({ t: "p", text: l });
+  }
+  return out;
+}
+function inline(s) {
+  return s.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/).filter(Boolean).map((x) =>
+    x.startsWith("**") && x.length > 4 ? { s: x.slice(2, -2), b: true }
+    : x.startsWith("*") && x.endsWith("*") && x.length > 2 ? { s: x.slice(1, -1), i: true } : { s: x });
+}
+
+const rich = (tag, text) => {
+  const e = make(tag);
+  for (const r of inline(text)) e.append(r.b ? make('strong', r.s) : r.i ? make('em', r.s) : r.s);
+  return e;
+};
+const theDay = d => new Date(d).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+
 function showContract(c) {
   $('h').textContent = c.title;
-  $('intro').textContent = `Please read all of it, tick each box, and sign at the bottom to ${c.kind === 'foster_to_adopt' ? 'foster' : 'adopt'} ${c.dog}.`;
-  const box = $('paper'); let list = null;
-  for (const raw of c.body.split(/\r?\n/)) {
-    const l = raw.trim();
-    if (!l.startsWith('- ')) list = null;
-    if (!l) continue;
-    if (l.startsWith('# ')) box.append(make('h3', l.slice(2)));
-    else if (l.startsWith('- ')) { if (!list) box.append(list = make('ul')); list.append(make('li', l.slice(2))); }
-    else if (l.startsWith('[ ] ')) {
-      const t = make('label'); t.className = 'tick';
-      const i = make('input'); i.type = 'checkbox'; i.className = 'ack';
-      t.append(i, make('span', l.slice(4))); box.append(t);
-    } else box.append(make('p', l));
+  const box = $('paper'), parts = parseContract(c.body), places = parts.filter(p => p.t === 'initials').length;
+  $('intro').textContent = 'Please read all of it' + (places ? `, initial it in ${places} places` : '') +
+    `, and sign at the bottom to ${c.kind === 'foster_to_adopt' ? 'foster' : 'adopt'} ${c.dog}.`;
+  $('inicard').style.display = places ? 'block' : 'none';
+  let rescueShown = false;
+  for (const k of parts) {
+    if (k.t === 'h') { if (k.level > 1) box.append(rich(k.level === 2 ? 'h3' : 'h4', k.text)); }
+    else if (k.t === 'p') box.append(rich('p', k.text));
+    else if (k.t === 'list') {
+      const l = make(k.items[0].mark === '-' ? 'ul' : 'ol'); k.items.forEach(i => l.append(rich('li', i.text))); box.append(l);
+    } else if (k.t === 'table') {
+      const t = make('table');
+      if (k.head) { const r = make('tr'); k.head.forEach(x => r.append(rich('th', x))); t.append(r); }
+      k.rows.forEach(x => { const r = make('tr'); x.forEach((y, n) => r.append(rich(!k.head && !n ? 'th' : 'td', y))); t.append(r); });
+      box.append(t);
+    } else if (k.t === 'box') {
+      const t = make('label'), i = make('input'); t.className = 'tick'; i.type = 'checkbox'; i.className = 'ack';
+      t.append(i, rich('span', k.text)); box.append(t);
+    } else if (k.t === 'initials') {
+      const b = make('button', 'Initial here'); b.type = 'button'; b.className = 'ini'; box.append(b);
+    } else if (k.who === 'rescue') { rescueShown = true; box.append(Object.assign(make('p', c.rep.name), { className: 'sig' }), Object.assign(make('p', `${c.rep.name}, ${c.rep.title}. Signed ${theDay(c.rep.signed_at)}`), { className: 'small' }));
+    } else if (k.who === 'adopter') box.append(Object.assign(make('p', 'Adopter signature: you sign at the bottom of this page.'), { className: 'small' }));
+    else box.append(Object.assign(make('p', k.label + ': none'), { className: 'small' }));
   }
+  if (rescueShown) $('repcard').style.display = 'none';
   $('repname').textContent = c.rep.name;
-  $('repline').textContent = `${c.rep.name}, ${c.rep.title}, Rockys Rescue Ranch Foundation. Signed ` +
-    new Date(c.rep.signed_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) + '.';
+  $('repline').textContent = `${c.rep.name}, ${c.rep.title}, Rockys Rescue Ranch Foundation. Signed ${theDay(c.rep.signed_at)}.`;
   $('f').style.display = 'block';
 }
+
+const inits = () => $('initials').value.trim();
+const okInits = () => /^[\p{L}.\- ]{1,6}$/u.test(inits());
+$('initials').addEventListener('input', () => {   // new initials mean every place is done again
+  document.querySelectorAll('.ini.on').forEach(b => { b.classList.remove('on'); b.textContent = 'Initial here'; });
+});
+$('paper').addEventListener('click', e => {
+  const b = e.target.closest('.ini'); if (!b) return;
+  if (!okInits()) { $('inimsg').textContent = 'Type your initials here first, then tap each place.'; $('inicard').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('initials').focus({ preventScroll: true }); return; }
+  $('inimsg').textContent = ''; b.classList.remove('miss'); b.classList.add('on'); b.textContent = 'Initialed: ' + inits();
+});
 
 function showDone(r) {
   $('f').style.display = 'none';
@@ -205,12 +286,15 @@ $('f').addEventListener('change', e => { const t = e.target.closest('.tick'); if
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const boxes = [...document.querySelectorAll('.ack')], all = [...boxes, $('consent')], name = $('name').value.trim();
+  const places = [...document.querySelectorAll('.ini')], left = places.filter(b => !b.classList.contains('on'));
+  left.forEach(b => b.classList.add('miss'));
+  if (left.length) { $('msg').textContent = `There ${left.length === 1 ? 'is 1 place' : 'are ' + left.length + ' places'} still to initial.`; left[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); left[0].focus({ preventScroll: true }); return; }
   const miss = all.filter(b => !b.checked);
   miss.forEach(b => b.closest('.tick').classList.add('miss'));
   if (miss.length) { $('msg').textContent = 'Please tick the boxes marked in red.'; miss[0].closest('.tick').scrollIntoView({ block: 'center', behavior: 'smooth' }); miss[0].focus({ preventScroll: true }); return; }
   if (name.length < 3) { $('msg').textContent = 'Please type your full legal name.'; $('name').focus(); return; }
   $('go').disabled = true; $('go').textContent = 'Signing…'; $('msg').textContent = '';
-  try { showDone(await call({ action: 'sign', name, consent: true, boxes: boxes.map(b => b.checked) })); }
+  try { showDone(await call({ action: 'sign', name, consent: true, boxes: boxes.map(b => b.checked), initials: inits(), initialed: places.length })); }
   catch (err) {
     $('go').disabled = false; $('go').textContent = 'Sign the contract';
     $('msg').textContent = 'That did not go through. Please try again, or call (214) 699-7648.';
