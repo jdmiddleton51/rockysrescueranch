@@ -1,0 +1,32 @@
+/* Laptop and desktop sizes for the public pages. Nothing in here applies to phones or tablets.
+   Almost everything on the pages is measured in rem, so this one size makes words and buttons grow together. */
+@media (min-width: 1000px) {
+  html { font-size: clamp(19px, 1.45vw, 27px); }
+  nav { height: 3.4rem; }
+  .nav-logo img { width: 2.6rem; height: 2.6rem; }
+  section { padding: 3.75rem 2rem; }
+  .container { max-width: min(92vw, 84rem); }
+  form .container, .form-page .container { max-width: min(86vw, 56rem); }
+  .page-head, .page-header { padding: 1.6rem 2rem 1.9rem; }
+  .page-head p, .page-header p, .hero-sub { text-wrap: pretty; }
+  .page-head + section, .page-header + section { padding-top: 2rem; }
+  .section-eyebrow, .section-label, .eyebrow, .page-head .eyebrow, .page-header .eyebrow { font-size: .85rem; }
+  .section-body, .page-head p, .page-header p, .note p, .campaign-note, .progress-wrap { max-width: 46rem; }
+  .donate .section-body { max-width: 42rem; }
+  .btn { font-size: 1.1rem; padding: .8rem 1.8rem; }
+  .btn-sm { font-size: 1rem; padding: .65rem 1.3rem; }
+  .alumni-detail, .stat-label, .donate-card-sub, .donate-note { font-size: .85rem; }
+
+  /* home page: the opening section and the red bar share the first screen */
+  .hero { height: auto; min-height: calc(100vh - 3.4rem - 4.5rem); grid-template-columns: 1.3fr 1fr; }
+  .hero-text { padding: .8rem 1.5rem .8rem 4vw; }
+  .hero-eyebrow { font-size: 1rem; margin-bottom: .5rem; }
+  .hero-headline { font-size: 4.8vw; line-height: 1.05; margin-bottom: .8rem; }
+  .hero-sub { font-size: 1.3rem; max-width: 34em; line-height: 1.45; margin-bottom: 1.1rem; }
+  .hero-actions a { font-size: 1.2rem; padding: .65rem 1.7rem; }
+  .hero-image img { position: absolute; inset: 0; object-position: center 12%; }
+  .hero-stat-bar { height: 4.5rem; align-items: center; }
+  .stat { max-width: 22rem; padding: .2rem 1rem; }
+  .stat-number { font-size: 1.75rem; }
+  .stat-label { margin-top: .15rem; }
+}
