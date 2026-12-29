@@ -1355,13 +1355,25 @@ function fileBlock(kind, id, who) {
 
 const col = kind => kind === 'application' ? 'application_id' : 'person_id';
 
+// the applications that belong to someone on the People page
+const mail = v => String(v || '').trim().toLowerCase();
+const appsOf = p => APPS.filter(a => a.status !== 'test' && (String(a.person_id) === String(p.id) || (mail(p.email) && mail(a.email) === mail(p.email))))
+  .sort((a, b) => String(b.submitted_at || '').localeCompare(String(a.submitted_at || '')));
+
 async function loadFiles(kind, id) {
-  const { data } = await db.from('documents').select('*').eq(col(kind), id)
-                     .order('created_at', { ascending: false });
+  // a person's files include whatever was filed on their applications
+  const mine = kind === 'person' ? appsOf(PEOPLE.find(x => String(x.id) === String(id)) || {}) : [];
+  let q = db.from('documents').select('*');
+  q = mine.length ? q.or(`person_id.eq.${Number(id)},application_id.in.(${mine.map(a => Number(a.id)).join(',')})`) : q.eq(col(kind), id);
+  const { data } = await q.order('created_at', { ascending: false });
   const box = document.getElementById('pdocs');
   if (!box) return;
-  box.innerHTML = (data && data.length)
-    ? '<table><tbody>' + data.map(d => `
+  box.innerHTML = ((data && data.length) || mine.length)
+    ? '<table><tbody>' + mine.map(a => `
+        <tr><td style="white-space:nowrap">${esc(a.submitted_at)}</td>
+        <td><span class="pill">application</span></td>
+        <td><a href="#" class="papp" data-id="${a.id}">Adoption application${a.dog_wanted ? ' for ' + esc(a.dog_wanted) : ''}</a></td>
+        <td></td></tr>`).join('') + (data || []).map(d => `
         <tr><td style="white-space:nowrap">${esc(String(d.created_at).slice(0,10))}</td>
         <td>${REQ_LABEL[d.doc_type] ? `<span class="pill green">${esc(REQ_LABEL[d.doc_type])}</span>`
              : d.doc_type ? `<span class="pill">${esc(d.doc_type)}</span>` : ''}</td>
@@ -1370,6 +1382,7 @@ async function loadFiles(kind, id) {
         </tr>`).join('') + '</tbody></table>'
     : '<p class="empty">No files yet.</p>';
   wireFileLinks(box);
+  box.querySelectorAll('.papp').forEach(l => l.addEventListener('click', e => { e.preventDefault(); openApplicant(l.dataset.id); }));
 
   const chk = document.getElementById('pcheck');
   if (chk) {
@@ -1528,6 +1541,20 @@ function wireApprove(a) {
   });
 }
 
+// the rest of what they wrote on the website form
+const ANSWERS = [['address','Street address'],['zip','ZIP'],['app_type','Adopt or foster'],['emergency_contact','Emergency contact'],
+  ['household','Who lives there'],['large_dog_permission','Large dogs allowed'],['landlord_name','Landlord'],['landlord_phone','Landlord phone'],
+  ['livestock','Farm animals'],['vet_clinic','Vet'],['vet_phone','Vet phone'],['references_text','References'],['why_dane','Why a Dane'],
+  ['fostered_before','Fostered before'],['surrendered_before','Surrendered a pet before'],['euthanized_before','Euthanized a pet before'],
+  ['pet_in_training','Pet in training before'],['willing_trainer','Would use a trainer'],['hours_alone','Hours alone a day'],['where_sleep','Where the dog sleeps'],
+  ['willing_acclimate','Slow introductions'],['gender_pref','Sex preference'],['age_pref','Age preference'],['personality_wanted','Personality wanted'],
+  ['quirks_ok','Comfortable with'],['quirks_other','Other quirks'],['additional_comments','Anything else']];
+function answers(a) {
+  const got = ANSWERS.filter(([k]) => String(a[k] ?? '').trim());
+  return got.length ? `<details style="margin-top:1rem"><summary style="cursor:pointer;font-weight:600">Their full application</summary>
+    <dl>${got.map(([k, l]) => row(l, a[k])).join('')}</dl></details>` : '';
+}
+
 function openApplicant(id) {
   const a = APPS.find(x => String(x.id) === String(id));
   if (!a) return;
@@ -1550,6 +1577,7 @@ function openApplicant(id) {
         ${row('Came from', a.source)}
         ${row('On file', a.notes)}
       </dl>
+      ${answers(a)}
       ${approveBlock(a)}
       ${fileBlock('application', a.id, a.applicant_name)}
       <button id="closes">Close</button>
