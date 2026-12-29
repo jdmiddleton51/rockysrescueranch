@@ -1,0 +1,54 @@
+/* DogTrack on a laptop: bigger words, more of the page. Phones and tablets are not touched.
+   "body" in front makes these win over the styles the page adds as it runs. */
+@media (min-width: 1000px) {
+  html { font-size: clamp(18px, 1.35vw, 25px); }
+  body { line-height: 1.45; }
+  body #app.shell.on { grid-template-columns: 11.5rem minmax(0, 1fr); }
+  body header { height: 3.6rem; padding: 0 1.6rem; flex-wrap: nowrap; }
+  body header img { width: 2.5rem; height: 2.5rem; }
+  body header .who, body header button { font-size: 1rem; }
+  body nav.tabs { top: 3.6rem; min-height: calc(100vh - 3.6rem); padding: 1rem .5rem 1.5rem; }
+  body nav.tabs button { font-size: 1.1rem; padding: .65rem .8rem; }
+  body main { padding: 1.2rem 1.6rem 5rem; min-width: 0; width: 100%; margin: 0; }
+  body h2 { font-size: 1.75rem; margin: 1.4rem 0 .8rem; }
+  body section.page > h2:first-child { margin-top: 0; }
+
+  /* small print, brought up to a readable size */
+  body label, body th, body .stat .l, body .pill, body .flag, body .badge-n { font-size: .88rem; }
+  body table, body .msg, body .linkbtn { font-size: 1rem; }
+  body .bar { font-size: 1rem; grid-template-columns: 8.5rem 1fr 3rem; }
+  body .bar .track { height: 1.1rem; }
+  body .cols { height: 12rem; }
+  body .cols .cn, body .cols .cl, body .key { font-size: .9rem; }
+  body .dogcard .nm { font-size: 1.45rem; }
+  body .dogcard .mt { font-size: 1rem; }
+  body .intake h3 small, body .intake .who, body .intake dl, body .intake .why, body .intake .btn { font-size: 1rem; }
+  body .hw-tag { font-size: .82rem; }
+  body .doggrid { grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); }
+  body .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body .panels .panel:first-child { grid-column: auto; }
+
+  /* a person's, applicant's or dog's sheet uses most of the screen */
+  body #sheet { padding: 1.2rem; }
+  body #sheetbox { max-width: min(95vw, 78rem); }
+  body #sheetbox .hero { max-height: 55vh; object-fit: contain; background: var(--cream); }
+  body #sheetbox .vit, body #sheetbox dl, body #sheetbox p.story { font-size: 1.05rem; }
+  body #sheetbox dl { grid-template-columns: 11rem 1fr; }
+  body #sheetbox dt { font-size: .88rem; }
+  body #closes { font-size: 1.05rem; }
+
+  /* vetting checklist, chart and calendar */
+  body .vi, body .vt-apts a, body .vt-dog h3 a, body .dv-tbl, body .dv-det, body .dv-apts { font-size: 1rem; }
+  body .vt-grid { grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); }
+  body .vi button, body .dv-edit, body .dv-save, body .dv-cancel, body .dv-chip, body .dv-sum span,
+  body .dv-tbl thead th, body .g-tbl, body .g-apt, body .vc .dh, body .vc .cd b { font-size: .9rem; }
+  body .ev { font-size: .85rem; }
+  body .vc .cd { min-height: 7rem; }
+
+  /* the assistant */
+  body #fab { font-size: 1.1rem; }
+  body #chat { width: 28rem; max-height: calc(100vh - 3.5rem); }
+  body .bub { font-size: 1.05rem; }
+  body .bub.sys, body #attached { font-size: .9rem; }
+  body #chat .ico, body #send { width: 2.5rem; height: 2.5rem; }
+}
