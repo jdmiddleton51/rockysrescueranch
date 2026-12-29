@@ -153,7 +153,12 @@ footer .footer-logo img{height:72px;width:72px;object-fit:contain;background:var
   <div class="done" id="done" style="display:none">
     <h2>Signed. Thank you.</h2>
     <p id="donetext"></p>
-    <p style="margin-top:1.5rem"><a class="btn btn-primary" id="pdf">Download your copy</a></p>
+    <div id="nextbox" style="display:none;margin:1.25rem 0;padding:1.25rem;background:#fdf4f3;border-radius:8px">
+      <p><strong>Next: <span id="nexttitle"></span></strong></p>
+      <p>Your paperwork is not finished until this one is signed too.</p>
+      <p><a class="btn btn-primary" id="next">Read and sign it</a></p>
+    </div>
+    <p style="margin-top:1.5rem"><a class="btn btn-quiet" id="pdf">Download your copy</a></p>
   </div>
 </div>
 </section>
@@ -272,7 +277,10 @@ $('paper').addEventListener('click', e => {
 
 function showDone(r) {
   $('f').style.display = 'none';
-  $('h').textContent = r.kind === 'foster_to_adopt' ? 'Thank you for fostering ' + r.dog : r.dog + ' is almost home';
+  $('nextbox').style.display = r.next ? 'block' : 'none';
+  if (r.next) $('next').href = 'contract.html?t=' + encodeURIComponent(r.next.token);
+  if (r.next) $('nexttitle').textContent = r.next.title;
+  $('h').textContent = r.next ? 'One more to sign' : r.kind === 'foster_to_adopt' ? 'Thank you for fostering ' + r.dog : r.dog + ' is almost home';
   $('intro').textContent = '';
   $('donetext').textContent = 'Your contract is saved. ' + (r.emailed ? 'We also emailed you a copy. ' : 'Please download your copy and keep it. ') +
     'You can come back to this link any time to get it again.';
